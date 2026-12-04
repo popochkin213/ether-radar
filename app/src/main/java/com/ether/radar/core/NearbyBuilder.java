@@ -309,6 +309,7 @@ public final class NearbyBuilder {
     }
 
     public static String shortType(String type) {
+        if (type == null) return "?";
         switch (type) {
             case NearbyItem.PHONE: return "ТЕЛ";
             case NearbyItem.TABLET: return "ПЛАНШЕТ";

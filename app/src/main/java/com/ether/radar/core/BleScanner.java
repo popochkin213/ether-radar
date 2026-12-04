@@ -156,6 +156,12 @@ public final class BleScanner {
         return started;
     }
 
+    /** Перезапуск сканера, если OEM-прошивка тихо остановила BLE-скан. */
+    public void restart() {
+        stop();
+        start();
+    }
+
     private void handle(ScanResult result) {
         if (!started || result == null) return;
         try {

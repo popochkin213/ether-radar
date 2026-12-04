@@ -1,6 +1,7 @@
 package com.ether.radar.ui;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -32,11 +33,14 @@ import com.ether.radar.core.GeoPoint;
 import com.ether.radar.core.NearbyBuilder;
 import com.ether.radar.core.NearbyItem;
 import com.ether.radar.core.Radios;
+import com.ether.radar.core.SecurityAudit;
 import com.ether.radar.core.ShareUtils;
 import com.ether.radar.core.Snapshot;
 import com.ether.radar.core.WifiNetwork;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -65,6 +69,8 @@ public class RadarFragment extends Fragment {
     private SensorManager sensorManager;
     private Sensor rotationSensor;
     private float heading = -1;
+    private ChipGroup filterGroup;
+    private int filter;
     private MaterialCardView cardPermission;
     private MaterialCardView cardAlert;
     private MaterialButton btnFix;
@@ -98,6 +104,7 @@ public class RadarFragment extends Fragment {
         tvCompass = view.findViewById(R.id.tv_compass);
         tvPulseRate = view.findViewById(R.id.tv_pulse_rate);
         pulseView = view.findViewById(R.id.pulse_view);
+        filterGroup = view.findViewById(R.id.radar_filter);
         cardPermission = view.findViewById(R.id.card_permission);
         cardAlert = view.findViewById(R.id.card_alert);
         btnFix = view.findViewById(R.id.btn_fix);
@@ -119,6 +126,17 @@ public class RadarFragment extends Fragment {
                 ((MainActivity) requireActivity()).openNearby());
         tvPhoneChip.setOnClickListener(v ->
                 ((MainActivity) requireActivity()).openNearby());
+        filterGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            filter = 0;
+            int id = checkedIds.get(0);
+            if (id == R.id.chip_phones) filter = 1;
+            else if (id == R.id.chip_wifi) filter = 2;
+            else if (id == R.id.chip_ble) filter = 3;
+            else if (id == R.id.chip_threats) filter = 4;
+            render();
+        });
+        radar.setOnBlipTapListener(this::showBlipDetails);
         tvFeed.setOnClickListener(v ->
                 ((MainActivity) requireActivity()).selectTab(R.id.nav_log));
 
@@ -321,7 +339,10 @@ public class RadarFragment extends Fragment {
         int wifi = 0;
         for (WifiNetwork n : s.wifi) {
             if (wifi++ >= 28) break;
+            if (filter == 3) continue;
             boolean phone = NearbyBuilder.isHotspotLike(n);
+            if (filter == 1 && !phone) continue;
+            if (filter == 4 && !n.evilTwin) continue;
             String type = NearbyBuilder.typeFromSsid(n.displaySsid());
             String label = n.displaySsid();
             if (type != null && !NearbyItem.PHONE.equals(type)
@@ -332,7 +353,11 @@ public class RadarFragment extends Fragment {
         }
         for (BleDevice d : s.ble) {
             if (out.size() >= 55) break;
+            if (filter == 2) continue;
             boolean phone = NearbyBuilder.isPhoneLikely(d);
+            boolean threat = d.followed || d.looksLikeTracker();
+            if (filter == 1 && !phone) continue;
+            if (filter == 4 && !threat) continue;
             String type = NearbyBuilder.typeFromName(d.displayName());
             String label;
             if (d.followed) label = "ХВОСТ";
@@ -342,15 +367,102 @@ public class RadarFragment extends Fragment {
             else if (type != null) {
                 label = NearbyBuilder.shortType(type) + " · " + d.displayName();
             } else label = d.displayName();
-            out.add(new RadarView.Blip(d.address, label, d.signal(), 1,
-                    d.followed || d.looksLikeTracker(), phone));
+            out.add(new RadarView.Blip(d.address, label, d.signal(), 1, threat, phone));
         }
         int cell = 0;
-        for (CellTower c : s.cells) {
-            if (cell++ >= 6) break;
-            out.add(new RadarView.Blip(c.id, c.type, c.dbm, 2, false));
+        if (filter == 0) {
+            for (CellTower c : s.cells) {
+                if (cell++ >= 6) break;
+                out.add(new RadarView.Blip(c.id, c.type, c.dbm, 2, false));
+            }
         }
         return out;
+    }
+
+    private void showBlipDetails(RadarView.Blip b) {
+        Snapshot s = engine.snapshot();
+        if (b.kind == 1) {
+            BleDevice found = null;
+            for (BleDevice d : s.ble) if (d.address.equalsIgnoreCase(b.id)) found = d;
+            if (found == null) {
+                toast("Устройство уже пропало из эфира");
+                return;
+            }
+            final BleDevice target = found;
+            StringBuilder text = new StringBuilder();
+            text.append("ТИП      ")
+                    .append(NearbyBuilder.shortType(NearbyBuilder.typeFromName(target.displayName())))
+                    .append('\n');
+            text.append("АДРЕС    ").append(target.address).append('\n');
+            text.append("ВЕНДОР   ").append(target.vendor).append('\n');
+            text.append("СИГНАЛ   ").append(target.rssi).append(" dBm · сглаж. ")
+                    .append(target.rssiSmooth).append('\n');
+            text.append("МАКС.    ").append(target.maxRssi).append(" dBm · видел ")
+                    .append(target.sightings).append(" раз\n");
+            text.append("СЕРВИСЫ  ").append(target.serviceList).append('\n');
+            text.append("MANUF.   ").append(target.manufacturerList).append('\n');
+            if (target.trackerKind != null) {
+                text.append("МЕТКА    ").append(target.trackerKind).append('\n');
+            }
+            if (target.isBeacon()) {
+                text.append("МАЯК     «").append(target.beaconMessage).append("»\n");
+            }
+            text.append("\nТап по сигналу — детали. «ОХОТА» — искать по шагам.");
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(target.displayName())
+                    .setMessage(text.toString())
+                    .setNeutralButton("ОХОТА", (dialog, which) -> {
+                        Intent intent = new Intent(requireContext(), HuntActivity.class);
+                        intent.putExtra(HuntActivity.EXTRA_ADDRESS, target.address);
+                        intent.putExtra(HuntActivity.EXTRA_NAME,
+                                target.isBeacon() ? "МАЯК" : target.displayName());
+                        intent.putExtra(HuntActivity.EXTRA_TX, target.txPower);
+                        startActivity(intent);
+                    })
+                    .setPositiveButton("ЗАКРЫТЬ", null)
+                    .show();
+            return;
+        }
+
+        if (b.kind == 0) {
+            WifiNetwork found = null;
+            for (WifiNetwork n : s.wifi) if (n.bssid.equalsIgnoreCase(b.id)) found = n;
+            if (found == null) return;
+            StringBuilder text = new StringBuilder();
+            text.append("BSSID   ").append(found.bssid).append('\n');
+            text.append("КАНАЛ   ").append(found.channel).append(" · ").append(found.band)
+                    .append(" · ").append(found.frequency).append(" МГц\n");
+            text.append("СИГНАЛ  ").append(found.rssi).append(" dBm · сглаж. ")
+                    .append(found.rssiSmooth).append('\n');
+            text.append("ЗАЩИТА  ").append(found.security)
+                    .append(found.wps ? " + WPS" : "").append('\n');
+            text.append("ВЕНДОР  ").append(found.vendor).append('\n');
+            text.append("РИСК    ").append(found.riskLabel()).append('\n');
+            text.append("ТИП     ")
+                    .append(NearbyBuilder.shortType(
+                            NearbyBuilder.typeFromSsid(found.displaySsid()))).append('\n');
+            for (String issue : SecurityAudit.issues(found)) {
+                text.append("• ").append(issue).append('\n');
+            }
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(found.displaySsid())
+                    .setMessage(text.toString())
+                    .setPositiveButton("ЗАКРЫТЬ", null)
+                    .show();
+            return;
+        }
+
+        for (CellTower c : s.cells) {
+            if (c.id.equalsIgnoreCase(b.id)) {
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("СОТА · " + c.type)
+                        .setMessage("ID: " + c.id + "\nОПЕРАТОР: " + c.operator
+                                + "\nСИГНАЛ: " + c.dbm + " dBm")
+                        .setPositiveButton("ЗАКРЫТЬ", null)
+                        .show();
+                return;
+            }
+        }
     }
 
     private void toggleSound() {

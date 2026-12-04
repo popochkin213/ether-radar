@@ -49,6 +49,7 @@ public final class EtherEngine {
     private final ReplyBroadcaster replyBroadcaster;
     private String lastReplyText;
     private long lastReplyAt;
+    private long lastBleAt;
 
     private final WifiScanner wifiScanner;
     private final BleScanner bleScanner;
@@ -98,6 +99,19 @@ public final class EtherEngine {
             updateLiveLevels();
             scheduleNotify();
             main.postDelayed(this, 30_000);
+        }
+    };
+
+    private final Runnable bleWatchdogTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!started) return;
+            long now = System.currentTimeMillis();
+            if (lastBleAt > 0 && now - lastBleAt > 25_000) {
+                lastBleAt = now;
+                bleScanner.restart();
+            }
+            main.postDelayed(this, 15_000);
         }
     };
 
@@ -281,10 +295,13 @@ public final class EtherEngine {
         gpsTracker.start();
         main.removeCallbacks(wifiTick);
         main.removeCallbacks(wifiCacheTick);
+        main.removeCallbacks(bleWatchdogTick);
         main.removeCallbacks(cellTick);
         main.removeCallbacks(trackerTick);
+        lastBleAt = System.currentTimeMillis();
         main.postDelayed(wifiTick, 30_000);
         main.postDelayed(wifiCacheTick, 5_000);
+        main.postDelayed(bleWatchdogTick, 15_000);
         main.postDelayed(cellTick, 30_000);
         main.postDelayed(trackerTick, 12_000);
         updateLiveLevels();
@@ -301,6 +318,7 @@ public final class EtherEngine {
         replyBroadcaster.stop();
         main.removeCallbacks(wifiTick);
         main.removeCallbacks(wifiCacheTick);
+        main.removeCallbacks(bleWatchdogTick);
         main.removeCallbacks(cellTick);
         main.removeCallbacks(trackerTick);
         main.removeCallbacks(notifyRunnable);
@@ -581,6 +599,7 @@ public final class EtherEngine {
 
     private void handleBle(BleScanner.Hit hit) {
         if (!started) return;
+        lastBleAt = System.currentTimeMillis();
         pulse();
         if (hit.replyText != null) {
             long now = System.currentTimeMillis();

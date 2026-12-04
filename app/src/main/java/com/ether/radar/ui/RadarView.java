@@ -13,6 +13,7 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -27,6 +28,22 @@ import java.util.Locale;
 
 /** Радар эфира: сигналы вокруг, радиус — сила сигнала. Направление телефон не знает. */
 public class RadarView extends View {
+
+    public interface OnBlipTap {
+        void onBlip(Blip blip);
+    }
+
+    private static final class BlipPos {
+        final Blip blip;
+        final float x;
+        final float y;
+
+        BlipPos(Blip blip, float x, float y) {
+            this.blip = blip;
+            this.x = x;
+            this.y = y;
+        }
+    }
 
     public static final class Blip {
         public final String id;
@@ -67,6 +84,9 @@ public class RadarView extends View {
     private long start = SystemClock.uptimeMillis();
     private boolean animate = true;
     private float heading = -1;
+    private String selectedId;
+    private OnBlipTap onBlipTap;
+    private final List<BlipPos> hitPositions = new ArrayList<>();
 
     public RadarView(Context context) {
         super(context);
@@ -88,6 +108,43 @@ public class RadarView extends View {
         textPaint.setTypeface(mono);
         textPaint.setColor(TEXT);
         paint.setStrokeCap(Paint.Cap.ROUND);
+        setClickable(true);
+    }
+
+    public void setOnBlipTapListener(OnBlipTap listener) {
+        onBlipTap = listener;
+    }
+
+    public void setSelectedId(String id) {
+        selectedId = id;
+        invalidate();
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_UP) {
+            float best = 32 * density;
+            Blip found = null;
+            for (BlipPos p : hitPositions) {
+                float dx = event.getX() - p.x;
+                float dy = event.getY() - p.y;
+                float d = (float) Math.sqrt(dx * dx + dy * dy);
+                if (d < best) {
+                    best = d;
+                    found = p.blip;
+                }
+            }
+            if (found != null) {
+                selectedId = found.id;
+                invalidate();
+                if (onBlipTap != null) onBlipTap.onBlip(found);
+            } else {
+                selectedId = null;
+                invalidate();
+            }
+            return true;
+        }
+        return true;
     }
 
     /** Курс телефона в градусах (0 = север). -1 = компас недоступен. */
@@ -244,6 +301,7 @@ public class RadarView extends View {
                 cy + (float) Math.sin(lead) * r, paint);
 
         long t = SystemClock.uptimeMillis() - start;
+        if (!poster) hitPositions.clear();
         List<Blip> ordered = new ArrayList<>(blips);
         int labelled = 0;
         for (Blip b : ordered) {
@@ -253,6 +311,7 @@ public class RadarView extends View {
             float radius = r * (0.92f - 0.74f * norm);
             float x = cx + (float) Math.cos(angle) * radius;
             float y = cy + (float) Math.sin(angle) * radius;
+            if (!poster) hitPositions.add(new BlipPos(b, x, y));
             int color = b.tracker ? MAGENTA : b.kind == 0 ? NEON : b.kind == 1 ? CYAN : AMBER;
             float pulse = 0.5f + 0.5f * (float) Math.sin(t / 420.0 + hash);
 
@@ -277,6 +336,11 @@ public class RadarView extends View {
                 paint.setColor(withAlpha(CYAN, 190));
                 paint.setStrokeWidth(poster ? 2f : 1.4f);
                 c.drawCircle(x, y, (13f + pulse * 4f) * (poster ? 1.7f : 1f), paint);
+            }
+            if (!poster && b.id != null && b.id.equals(selectedId)) {
+                paint.setColor(0xFFFFFFFF);
+                paint.setStrokeWidth(2f);
+                c.drawCircle(x, y, (19f + pulse * 3f) * (poster ? 1.7f : 1f), paint);
             }
 
             if (b.label != null && !b.label.isEmpty() && labelled < labelLimit) {
@@ -321,10 +385,28 @@ public class RadarView extends View {
             textPaint.setTextSize(poster ? 22 : 9 * dp);
             textPaint.setColor(0xFFFFC857);
             textPaint.setTextAlign(Paint.Align.CENTER);
-            c.drawText("N", cx + (float) Math.cos(na) * (outer + (poster ? 18 : 10 * dp)),
-                    cy + (float) Math.sin(na) * (outer + (poster ? 18 : 10 * dp)) + 4,
-                    textPaint);
+            String[] card = {"С", "В", "Ю", "З"};
+            for (int i = 0; i < 4; i++) {
+                double a = Math.toRadians(-90 - heading + i * 90);
+                textPaint.setColor(i == 0 ? 0xFFFFC857 : 0x886F8F93);
+                textPaint.setTextSize(poster ? (i == 0 ? 22 : 18) : (i == 0 ? 9 * dp : 7.5f * dp));
+                float rr = outer + (poster ? 18 : 10 * dp);
+                c.drawText(card[i], cx + (float) Math.cos(a) * rr,
+                        cy + (float) Math.sin(a) * rr + 4, textPaint);
+            }
             textPaint.setTextAlign(Paint.Align.LEFT);
+        }
+
+        // подписи шкалы силы сигнала
+        textPaint.setTypeface(monoNormal);
+        textPaint.setTextSize(poster ? 13 : 6.5f * dp);
+        textPaint.setTextAlign(Paint.Align.LEFT);
+        int[] levels = {-90, -70, -50};
+        for (int level : levels) {
+            float norm = clamp((level + 100f) / 70f);
+            float rad = r * (0.92f - 0.74f * norm);
+            textPaint.setColor(0x776F8F93);
+            c.drawText(level + " dBm", cx + rad * 0.72f, cy - rad * 0.72f, textPaint);
         }
         textPaint.setTypeface(monoNormal);
         textPaint.setTextSize(poster ? 16 : 7.5f * dp);
