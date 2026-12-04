@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#03070B</color>
+    <color name="neon">#3BFF9E</color>
+    <color name="cyan">#54D9FF</color>
+    <color name="amber">#FFC857</color>
+    <color name="magenta">#FF3D7F</color>
+    <color name="text">#DDFBEF</color>
+    <color name="dim">#6F8F93</color>
+</resources>

@@ -1,6 +1,9 @@
 package com.ether.radar.ui;
 
 import android.content.Context;
+import android.net.wifi.ScanResult;
+import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -21,6 +24,7 @@ import com.ether.radar.core.SecurityAudit;
 import com.ether.radar.core.SignalInfo;
 import com.ether.radar.core.Snapshot;
 import com.ether.radar.core.WifiNetwork;
+import com.ether.radar.core.WifiRttHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -248,11 +252,55 @@ public class WifiFragment extends Fragment {
         SignalInfo.Info info = SignalInfo.of(kind);
         b.append("\nЧТО ЭТО · ").append(info.title).append('\n').append(info.full());
         b.append("\n\nПриложение не подключается к сети.");
-        new MaterialAlertDialogBuilder(requireContext())
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(n.displaySsid())
                 .setMessage(b.toString())
-                .setPositiveButton("ЗАКРЫТЬ", null)
+                .setPositiveButton("ЗАКРЫТЬ", null);
+        if (WifiRttHelper.supported(requireContext())) {
+            builder.setNeutralButton("RTT", (dialog, which) -> rtt(n));
+        }
+        builder.show();
+    }
+
+    private void rtt(WifiNetwork n) {
+        if (ContextCompat.checkSelfPermission(requireContext(),
+                android.Manifest.permission.ACCESS_FINE_LOCATION)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            toast("Для RTT нужна точная геолокация");
+            return;
+        }
+        ScanResult ap = null;
+        try {
+            WifiManager wm = (WifiManager) requireContext().getApplicationContext()
+                    .getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) {
+                for (ScanResult r : wm.getScanResults()) {
+                    if (r.BSSID != null && r.BSSID.equalsIgnoreCase(n.bssid)) {
+                        ap = r;
+                        break;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if (ap == null) {
+            toast("Нет свежего ScanResult для RTT");
+            return;
+        }
+        final ScanResult target = ap;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle("RTT · измеряю")
+                .setMessage("Проверяю 802.11mc до " + n.displaySsid() + "…")
+                .setPositiveButton("OK", null)
                 .show();
+        WifiRttHelper.range(requireContext(), target, text -> {
+            if (!isAdded()) return;
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("RTT · " + n.displaySsid())
+                    .setMessage(text)
+                    .setPositiveButton("ЗАКРЫТЬ", null)
+                    .show();
+        });
     }
 
     private void updateFilterButton() {

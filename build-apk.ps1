@@ -17,7 +17,7 @@ robocopy $src $stage /E /XD build .gradle .idea /XF local.properties EtherRadar-
 
 Push-Location $stage
 try {
-    & $gradle :app:assembleDebug --no-daemon
+    & $gradle :app:assembleDebug :wear:assembleDebug --no-daemon
     if ($LASTEXITCODE -ne 0) {
         throw "Сборка упала с кодом $LASTEXITCODE"
     }
@@ -29,6 +29,15 @@ $built = Join-Path $stage "app\build\outputs\apk\debug\app-debug.apk"
 $target = Join-Path $src "EtherRadar-v1.0.apk"
 Copy-Item $built $target -Force
 
+$wearBuilt = Join-Path $stage "wear\build\outputs\apk\debug\wear-debug.apk"
+$wearTarget = Join-Path $src "EtherWear-v1.0.apk"
+if (Test-Path $wearBuilt) {
+    Copy-Item $wearBuilt $wearTarget -Force
+}
+
 Write-Host ""
 Write-Host "[+] APK: $target" -ForegroundColor Green
+if (Test-Path $wearTarget) {
+    Write-Host "[+] Wear APK: $wearTarget" -ForegroundColor Green
+}
 Write-Host "    adb install -r `"$target`""
