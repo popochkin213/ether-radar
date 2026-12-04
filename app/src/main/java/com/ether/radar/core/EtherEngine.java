@@ -67,6 +67,8 @@ public final class EtherEngine {
     private final List<Place> placesCache = new ArrayList<>();
     private final Map<String, Long> lastSighting = new HashMap<>();
     private final AtomicBoolean trackerCheckRunning = new AtomicBoolean(false);
+    private final java.util.ArrayDeque<Long> pulses = new java.util.ArrayDeque<>();
+    private volatile int pulseRate;
 
     private Place currentPlace;
     private GeoPoint lastGeo;
@@ -438,6 +440,7 @@ public final class EtherEngine {
     }
 
     public Snapshot snapshot() {
+        refreshPulseRate();
         List<WifiNetwork> wifi = new ArrayList<>(wifiMap.values());
         Collections.sort(wifi, new Comparator<WifiNetwork>() {
             @Override
@@ -465,7 +468,7 @@ public final class EtherEngine {
         return new Snapshot(wifi, ble, cellList, places, log, currentPlace, lastGeo,
                 started, recording, track.size(), distanceMeters, sessionStart,
                 seenWifi.size(), seenBle.size(), flagged.size(),
-                beacon.isRunning(), beacon.message(), beacon.minutes());
+                beacon.isRunning(), beacon.message(), beacon.minutes(), pulseRate);
     }
 
     private void handleWifi(List<ScanResult> results) {
@@ -474,6 +477,7 @@ public final class EtherEngine {
         Map<String, WifiNetwork> temp = new LinkedHashMap<>();
         for (ScanResult r : results) {
             if (r == null || r.BSSID == null) continue;
+            pulse();
             if ("02:00:00:00:00:00".equals(r.BSSID)) continue;
             String security = SecurityAudit.security(r.capabilities);
             int width = ChannelMath.widthMhz(r.channelWidth);
@@ -577,6 +581,7 @@ public final class EtherEngine {
 
     private void handleBle(BleScanner.Hit hit) {
         if (!started) return;
+        pulse();
         if (hit.replyText != null) {
             long now = System.currentTimeMillis();
             if (!hit.replyText.equals(lastReplyText) || now - lastReplyAt > 30_000) {
@@ -732,6 +737,28 @@ public final class EtherEngine {
         for (CellTower c : cells) strongest = Math.max(strongest, c.dbm);
         liveSignalCount = count;
         liveStrongest = strongest;
+    }
+
+    private void pulse() {
+        long now = System.currentTimeMillis();
+        synchronized (pulses) {
+            pulses.addLast(now);
+            while (!pulses.isEmpty()
+                    && (now - pulses.peekFirst() > 5000 || pulses.size() > 800)) {
+                pulses.removeFirst();
+            }
+            pulseRate = Math.round(pulses.size() / 5f);
+        }
+    }
+
+    private void refreshPulseRate() {
+        long now = System.currentTimeMillis();
+        synchronized (pulses) {
+            while (!pulses.isEmpty() && now - pulses.peekFirst() > 5000) {
+                pulses.removeFirst();
+            }
+            pulseRate = Math.round(pulses.size() / 5f);
+        }
     }
 
     private void addEvent(int kind, String text) {

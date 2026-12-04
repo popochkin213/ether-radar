@@ -8,6 +8,17 @@
         <item name="colorTertiary">@color/magenta</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorSurfaceVariant">@color/surface2</item>
+        <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainerLowest">@color/bg</item>
+        <item name="colorSurfaceContainerHigh">@color/surface2</item>
+        <item name="colorSurfaceContainerHighest">@color/surface2</item>
+        <item name="colorSurfaceDim">@color/bg</item>
+        <item name="colorSurfaceBright">@color/surface2</item>
+        <item name="colorSecondaryContainer">@color/nav_pill</item>
+        <item name="colorOnSecondaryContainer">@color/neon</item>
+        <item name="colorPrimaryContainer">@color/nav_pill</item>
+        <item name="colorOnPrimaryContainer">@color/neon</item>
         <item name="colorOnSurface">@color/text</item>
         <item name="colorOnSurfaceVariant">@color/dim</item>
         <item name="colorOutline">@color/stroke</item>

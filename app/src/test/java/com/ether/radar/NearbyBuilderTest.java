@@ -36,7 +36,7 @@ public class NearbyBuilderTest {
         assertEquals(NearbyItem.CAMERA, NearbyBuilder.typeFromName("Tapo C210"));
         assertEquals(NearbyItem.TV, NearbyBuilder.typeFromName("Chromecast"));
         assertEquals(NearbyItem.CAR, NearbyBuilder.typeFromName("BMW"));
-        assertEquals(NearbyItem.IOT, NearbyBuilder.typeFromName("HP LaserJet"));
+        assertEquals(NearbyItem.PRINTER, NearbyBuilder.typeFromName("HP LaserJet"));
     }
 
     @Test
@@ -46,9 +46,9 @@ public class NearbyBuilderTest {
         assertEquals(NearbyItem.PHONE, NearbyBuilder.typeFromSsid("Galaxy S23"));
         assertEquals(NearbyItem.TV, NearbyBuilder.typeFromSsid("Chromecast-123"));
         assertEquals(NearbyItem.CAMERA, NearbyBuilder.typeFromSsid("Tapo_Camera"));
-        assertNull(NearbyBuilder.typeFromSsid("TP-LINK_5G"));
-        assertNull(NearbyBuilder.typeFromSsid("MikroTik-ABCD"));
-        assertNull(NearbyBuilder.typeFromSsid("Keenetic-1234"));
+        assertEquals(NearbyItem.ROUTER, NearbyBuilder.typeFromSsid("TP-LINK_5G"));
+        assertEquals(NearbyItem.ROUTER, NearbyBuilder.typeFromSsid("MikroTik-ABCD"));
+        assertEquals(NearbyItem.ROUTER, NearbyBuilder.typeFromSsid("Keenetic-1234"));
     }
 
     @Test

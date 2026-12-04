@@ -66,6 +66,7 @@ public class RadarView extends View {
     private float density;
     private long start = SystemClock.uptimeMillis();
     private boolean animate = true;
+    private float heading = -1;
 
     public RadarView(Context context) {
         super(context);
@@ -87,6 +88,12 @@ public class RadarView extends View {
         textPaint.setTypeface(mono);
         textPaint.setColor(TEXT);
         paint.setStrokeCap(Paint.Cap.ROUND);
+    }
+
+    /** Курс телефона в градусах (0 = север). -1 = компас недоступен. */
+    public void setHeading(float degrees) {
+        heading = degrees;
+        invalidate();
     }
 
     public void setBlips(List<Blip> list) {
@@ -172,7 +179,7 @@ public class RadarView extends View {
         float cx = w / 2f;
         float cy = h / 2f;
         float r = Math.min(w, h) * 0.44f;
-        drawRadar(c, cx, cy, r, sweepAngle(), 4, false);
+        drawRadar(c, cx, cy, r, sweepAngle(), 6, false);
         if (animate) postInvalidateDelayed(33);
     }
 
@@ -297,6 +304,34 @@ public class RadarView extends View {
         paint.setStrokeWidth(1.2f);
         paint.setColor(0x883BFF9E);
         c.drawCircle(cx, cy, (10f) * (poster ? 1.6f : 1f), paint);
+
+        // Центр = вы. Стрелка N показывает, где север относительно телефона.
+        if (heading >= 0) {
+            double na = Math.toRadians(-90 - heading);
+            float inner = r * 0.93f;
+            float outer = r * 1.0f;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(poster ? 2.5f : 1.6f);
+            paint.setColor(0xCCFFC857);
+            c.drawLine(cx + (float) Math.cos(na) * inner,
+                    cy + (float) Math.sin(na) * inner,
+                    cx + (float) Math.cos(na) * outer,
+                    cy + (float) Math.sin(na) * outer, paint);
+            textPaint.setTypeface(mono);
+            textPaint.setTextSize(poster ? 22 : 9 * dp);
+            textPaint.setColor(0xFFFFC857);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            c.drawText("N", cx + (float) Math.cos(na) * (outer + (poster ? 18 : 10 * dp)),
+                    cy + (float) Math.sin(na) * (outer + (poster ? 18 : 10 * dp)) + 4,
+                    textPaint);
+            textPaint.setTextAlign(Paint.Align.LEFT);
+        }
+        textPaint.setTypeface(monoNormal);
+        textPaint.setTextSize(poster ? 16 : 7.5f * dp);
+        textPaint.setColor(DIM);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        c.drawText("ВЫ", cx, cy - (poster ? 18 : 9 * dp), textPaint);
+        textPaint.setTextAlign(Paint.Align.LEFT);
 
         textPaint.setTypeface(monoNormal);
         textPaint.setTextSize(poster ? 17 : 8 * dp);

@@ -53,9 +53,12 @@ public final class NearbyBuilder {
             case NearbyItem.CAMERA: return 6;
             case NearbyItem.CAR: return 7;
             case NearbyItem.IOT: return 8;
-            case NearbyItem.TRACKER: return 9;
-            case NearbyItem.BEACON: return 10;
-            default: return 11;
+            case NearbyItem.PRINTER: return 9;
+            case NearbyItem.ROUTER: return 10;
+            case NearbyItem.SERVER: return 11;
+            case NearbyItem.TRACKER: return 12;
+            case NearbyItem.BEACON: return 13;
+            default: return 14;
         }
     }
 
@@ -180,9 +183,24 @@ public final class NearbyBuilder {
                 "hyundai", "ford", "obd", "elm327", "carplay", "android auto")) {
             return NearbyItem.CAR;
         }
+        if (contains(n, "server", "nas", "homeassistant", "home assistant", "ubuntu",
+                "linux", "docker", "proxmox", "unraid", "synology", "qnap", "truenas",
+                "nextcloud", "portainer")) {
+            return NearbyItem.SERVER;
+        }
+        if (contains(n, "router", "gateway", "openwrt", "dd-wrt", "tp-link", "mikrotik",
+                "keenetic", "netgear", "tenda", "zyxel", "ubiquiti", "unifi", "rt-")) {
+            return NearbyItem.ROUTER;
+        }
+        if (contains(n, "printer", "laserjet", "canon", "epson", "brother", "hp ")) {
+            return NearbyItem.PRINTER;
+        }
+        if (contains(n, "pc", "desktop", "laptop", "thinkpad", "macbook", "windows",
+                "surface", "imac", "computer")) {
+            return NearbyItem.COMPUTER;
+        }
         if (contains(n, "light", "lamp", "bulb", "plug", "socket", "sensor", "thermostat",
-                "aqara", "tuya", "shelly", "switchbot", "printer", "laserjet", "canon",
-                "epson", "brother", "roomba", "hp ")) {
+                "aqara", "tuya", "shelly", "switchbot", "roomba")) {
             return NearbyItem.IOT;
         }
         if (contains(n, "ipad", "tablet", "tab s", "tab a")) {
@@ -225,7 +243,20 @@ public final class NearbyBuilder {
             return NearbyItem.CAMERA;
         }
         if (contains(n, "printer", "canon", "epson", "brother", "hp-")) {
-            return NearbyItem.IOT;
+            return NearbyItem.PRINTER;
+        }
+        if (contains(n, "server", "nas", "synology", "qnap", "truenas", "unraid",
+                "homeassistant", "home assistant", "proxmox", "nextcloud")) {
+            return NearbyItem.SERVER;
+        }
+        if (contains(n, "router", "gateway", "tp-link", "tplink", "mikrotik", "keenetic",
+                "netgear", "d-link", "dlink", "tenda", "zyxel", "ubiquiti", "unifi",
+                "asus", "openwrt", "dd-wrt", "mercusys", "totolink")) {
+            return NearbyItem.ROUTER;
+        }
+        if (contains(n, "pc", "desktop", "laptop", "thinkpad", "macbook", "windows",
+                "surface", "imac", "computer")) {
+            return NearbyItem.COMPUTER;
         }
         if (contains(n, "tesla", "bmw", "audi", "mercedes", "volvo", "carplay")) {
             return NearbyItem.CAR;
@@ -275,6 +306,26 @@ public final class NearbyBuilder {
 
     public static String phoneLabel(int phones) {
         return plural(phones, "ТЕЛЕФОН РЯДОМ", "ТЕЛЕФОНА РЯДОМ", "ТЕЛЕФОНОВ РЯДОМ");
+    }
+
+    public static String shortType(String type) {
+        switch (type) {
+            case NearbyItem.PHONE: return "ТЕЛ";
+            case NearbyItem.TABLET: return "ПЛАНШЕТ";
+            case NearbyItem.AUDIO: return "АУДИО";
+            case NearbyItem.WEARABLE: return "ЧАСЫ";
+            case NearbyItem.COMPUTER: return "ПК";
+            case NearbyItem.TV: return "ТВ";
+            case NearbyItem.CAMERA: return "КАМЕРА";
+            case NearbyItem.CAR: return "АВТО";
+            case NearbyItem.IOT: return "IoT";
+            case NearbyItem.ROUTER: return "РОУТЕР";
+            case NearbyItem.SERVER: return "СЕРВЕР";
+            case NearbyItem.PRINTER: return "ПРИНТЕР";
+            case NearbyItem.TRACKER: return "МЕТКА";
+            case NearbyItem.BEACON: return "МАЯК";
+            default: return "?";
+        }
     }
 
     public static String phoneWord(int phones) {

@@ -15,4 +15,5 @@
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
     <color name="icon_bg">#03070B</color>
+    <color name="nav_pill">#1A3BFF9E</color>
 </resources>

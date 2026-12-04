@@ -2,6 +2,10 @@ package com.ether.radar.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -55,6 +59,12 @@ public class RadarFragment extends Fragment {
     private TextView tvAlertText;
     private TextView tvNearbySummary;
     private TextView tvPhoneChip;
+    private TextView tvCompass;
+    private TextView tvPulseRate;
+    private PulseView pulseView;
+    private SensorManager sensorManager;
+    private Sensor rotationSensor;
+    private float heading = -1;
     private MaterialCardView cardPermission;
     private MaterialCardView cardAlert;
     private MaterialButton btnFix;
@@ -85,6 +95,9 @@ public class RadarFragment extends Fragment {
         tvAlertText = view.findViewById(R.id.tv_alert_text);
         tvNearbySummary = view.findViewById(R.id.tv_nearby_summary);
         tvPhoneChip = view.findViewById(R.id.tv_phone_chip);
+        tvCompass = view.findViewById(R.id.tv_compass);
+        tvPulseRate = view.findViewById(R.id.tv_pulse_rate);
+        pulseView = view.findViewById(R.id.pulse_view);
         cardPermission = view.findViewById(R.id.card_permission);
         cardAlert = view.findViewById(R.id.card_alert);
         btnFix = view.findViewById(R.id.btn_fix);
@@ -119,6 +132,53 @@ public class RadarFragment extends Fragment {
             engine.addListener(listener);
             render();
         }
+        startCompass();
+    }
+
+    @Override
+    public void onStop() {
+        if (sensorManager != null) sensorManager.unregisterListener(compassListener);
+        if (sonar.isRunning()) sonar.stop();
+        if (engine != null) engine.removeListener(listener);
+        super.onStop();
+    }
+
+    private void startCompass() {
+        sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
+        rotationSensor = sensorManager == null ? null
+                : sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+        if (rotationSensor == null) {
+            tvCompass.setText("КОМПАС · ДАТЧИК НЕДОСТУПЕН");
+            radar.setHeading(-1);
+            return;
+        }
+        sensorManager.registerListener(compassListener, rotationSensor, SensorManager.SENSOR_DELAY_UI);
+    }
+
+    private final SensorEventListener compassListener = new SensorEventListener() {
+        private final float[] rotation = new float[9];
+        private final float[] orientation = new float[3];
+
+        @Override
+        public void onSensorChanged(SensorEvent event) {
+            SensorManager.getRotationMatrixFromVector(rotation, event.values);
+            SensorManager.getOrientation(rotation, orientation);
+            float deg = (float) Math.toDegrees(orientation[0]);
+            if (deg < 0) deg += 360;
+            heading = deg;
+            radar.setHeading(deg);
+            tvCompass.setText(String.format(Locale.US, "КОМПАС · %03d° %s",
+                    Math.round(deg), cardinal(deg)));
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        }
+    };
+
+    private static String cardinal(float deg) {
+        String[] dirs = {"С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"};
+        return dirs[Math.round(deg / 45f) % 8];
     }
 
     @Override
@@ -137,13 +197,6 @@ public class RadarFragment extends Fragment {
             getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         super.onPause();
-    }
-
-    @Override
-    public void onStop() {
-        if (sonar.isRunning()) sonar.stop();
-        if (engine != null) engine.removeListener(listener);
-        super.onStop();
     }
 
     private void render() {
@@ -182,6 +235,8 @@ public class RadarFragment extends Fragment {
         tvPhoneChip.setText("ТЕЛ " + phones);
         tvPhoneChip.setTextColor(ContextCompat.getColor(requireContext(),
                 phones > 0 ? R.color.neon : R.color.dim));
+        tvPulseRate.setText(s.pulseRate + "/с");
+        pulseView.setRate(s.pulseRate);
         updateAlert(s);
         updateFeed(s);
         updateRecordButton(s);
@@ -267,17 +322,26 @@ public class RadarFragment extends Fragment {
         for (WifiNetwork n : s.wifi) {
             if (wifi++ >= 28) break;
             boolean phone = NearbyBuilder.isHotspotLike(n);
-            out.add(new RadarView.Blip(n.bssid, n.displaySsid(), n.signal(), 0, false, phone));
+            String type = NearbyBuilder.typeFromSsid(n.displaySsid());
+            String label = n.displaySsid();
+            if (type != null && !NearbyItem.PHONE.equals(type)
+                    && !NearbyItem.TABLET.equals(type)) {
+                label = NearbyBuilder.shortType(type) + " · " + n.displaySsid();
+            }
+            out.add(new RadarView.Blip(n.bssid, label, n.signal(), 0, false, phone));
         }
         for (BleDevice d : s.ble) {
             if (out.size() >= 55) break;
             boolean phone = NearbyBuilder.isPhoneLikely(d);
+            String type = NearbyBuilder.typeFromName(d.displayName());
             String label;
             if (d.followed) label = "ХВОСТ";
             else if (d.isBeacon()) label = "МАЯК";
             else if (phone) label = "БЕЗ ИМЕНИ".equals(d.displayName())
                     ? "ТЕЛЕФОН?" : d.displayName();
-            else label = d.displayName();
+            else if (type != null) {
+                label = NearbyBuilder.shortType(type) + " · " + d.displayName();
+            } else label = d.displayName();
             out.add(new RadarView.Blip(d.address, label, d.signal(), 1,
                     d.followed || d.looksLikeTracker(), phone));
         }

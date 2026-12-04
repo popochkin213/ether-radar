@@ -177,6 +177,10 @@ public class WifiFragment extends Fragment {
         if (n.wps) tagText.append(" · WPS");
         if (n.evilTwin) tagText.append(" · ДВОЙНИК?");
         if (n.isOpen()) tagText.append(" · ОТКРЫТА");
+        String kind = NearbyBuilder.typeFromSsid(n.displaySsid());
+        if (kind != null && !"PHONE".equals(kind)) {
+            tagText.append(" · ").append(NearbyBuilder.shortType(kind));
+        }
         if (NearbyBuilder.isHotspotLike(n)) tagText.append(" · ХОТСПОТ?");
         tags.setText(tagText.toString());
         int riskColor = riskColor(n);

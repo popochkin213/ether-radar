@@ -15,6 +15,9 @@ public final class NearbyItem {
     public static final String CAMERA = "CAMERA";
     public static final String CAR = "CAR";
     public static final String IOT = "IOT";
+    public static final String ROUTER = "ROUTER";
+    public static final String SERVER = "SERVER";
+    public static final String PRINTER = "PRINTER";
     public static final String BEACON = "BEACON";
     public static final String UNKNOWN = "UNKNOWN";
 
@@ -59,6 +62,9 @@ public final class NearbyItem {
             case CAMERA: return "КАМЕРА";
             case CAR: return "АВТО";
             case IOT: return "УМНЫЙ ДОМ";
+            case ROUTER: return "РОУТЕР";
+            case SERVER: return "СЕРВЕР / NAS";
+            case PRINTER: return "ПРИНТЕР";
             case BEACON: return "МАЯК ЭФИРА";
             default: return "УСТРОЙСТВО";
         }

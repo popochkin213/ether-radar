@@ -23,12 +23,14 @@ public final class Snapshot {
     public final boolean beaconActive;
     public final String beaconMessage;
     public final int beaconMinutes;
+    public final int pulseRate;
 
     public Snapshot(List<WifiNetwork> wifi, List<BleDevice> ble, List<CellTower> cells,
                     List<Place> places, List<Event> events, Place place, GeoPoint location,
                     boolean scanning, boolean recording, int trackPoints, double distanceMeters,
                     long sessionStart, int wifiSeen, int bleSeen, int trackerAlerts,
-                    boolean beaconActive, String beaconMessage, int beaconMinutes) {
+                    boolean beaconActive, String beaconMessage, int beaconMinutes,
+                    int pulseRate) {
         this.wifi = Collections.unmodifiableList(wifi);
         this.ble = Collections.unmodifiableList(ble);
         this.cells = Collections.unmodifiableList(cells);
@@ -47,6 +49,7 @@ public final class Snapshot {
         this.beaconActive = beaconActive;
         this.beaconMessage = beaconMessage;
         this.beaconMinutes = beaconMinutes;
+        this.pulseRate = pulseRate;
     }
 
     public int openWifi() {
