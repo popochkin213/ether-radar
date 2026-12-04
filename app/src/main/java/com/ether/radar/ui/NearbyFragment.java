@@ -18,6 +18,8 @@ import com.ether.radar.core.EtherEngine;
 import com.ether.radar.core.NearbyBuilder;
 import com.ether.radar.core.NearbyItem;
 import com.ether.radar.core.SecurityAudit;
+import com.ether.radar.core.SignalInfo;
+import com.ether.radar.core.Suspicion;
 import com.ether.radar.core.Snapshot;
 import com.ether.radar.core.WifiNetwork;
 import com.google.android.material.button.MaterialButton;
@@ -190,8 +192,13 @@ public class NearbyFragment extends Fragment {
                 }
             }
             if (item.detail != null) b.append("ДЕТАЛИ   ").append(item.detail).append('\n');
-            b.append("\nИмя взято из BLE-рекламы. Не номера и не IMEI.");
+            SignalInfo.Info si = SignalInfo.of(item.type);
+            b.append("\nЧТО ЭТО · ").append(si.title).append('\n').append(si.full());
+            b.append("\n\nИмя взято из BLE-рекламы. Не номера и не IMEI.");
 
+            final Suspicion suspicion = d != null ? Suspicion.of(d)
+                    : Suspicion.rough(item.type, NearbyItem.TRACKER.equals(item.type),
+                    false, item.detail);
             MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(item.name)
                     .setMessage(b.toString())
@@ -200,6 +207,9 @@ public class NearbyFragment extends Fragment {
                         intent.putExtra(HuntActivity.EXTRA_ADDRESS, item.address);
                         intent.putExtra(HuntActivity.EXTRA_NAME, item.name);
                         intent.putExtra(HuntActivity.EXTRA_TX, item.txPower);
+                        intent.putExtra(HuntActivity.EXTRA_TYPE, item.type);
+                        intent.putExtra(HuntActivity.EXTRA_RISK, suspicion.score);
+                        intent.putExtra(HuntActivity.EXTRA_REASON, suspicion.reason);
                         startActivity(intent);
                     })
                     .setNegativeButton("ЗАКРЫТЬ", null);
@@ -232,7 +242,9 @@ public class NearbyFragment extends Fragment {
                 b.append("• ").append(issue).append('\n');
             }
         }
-        b.append("\nЭто публичный SSID, который сеть сама транслирует. Сеть не взламывается.");
+        SignalInfo.Info si = SignalInfo.of(item.type);
+        b.append("\nЧТО ЭТО · ").append(si.title).append('\n').append(si.full());
+        b.append("\n\nЭто публичный SSID, который сеть сама транслирует. Сеть не взламывается.");
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(item.name)
                 .setMessage(b.toString())

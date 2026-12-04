@@ -36,7 +36,9 @@ import com.ether.radar.core.NearbyItem;
 import com.ether.radar.core.Radios;
 import com.ether.radar.core.SecurityAudit;
 import com.ether.radar.core.ShareUtils;
+import com.ether.radar.core.SignalInfo;
 import com.ether.radar.core.Snapshot;
+import com.ether.radar.core.Suspicion;
 import com.ether.radar.core.WifiNetwork;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -433,7 +435,19 @@ public class RadarFragment extends Fragment {
             if (target.isBeacon()) {
                 text.append("МАЯК     «").append(target.beaconMessage).append("»\n");
             }
-            text.append("\nТап по сигналу — детали. «ОХОТА» — искать по шагам.");
+            String kind;
+            if (target.isBeacon()) kind = NearbyItem.BEACON;
+            else if (target.trackerKind != null) kind = NearbyItem.TRACKER;
+            else kind = NearbyBuilder.typeFromName(target.displayName());
+            if (kind == null) {
+                NearbyItem nearby = NearbyBuilder.fromBle(target);
+                kind = nearby == null ? NearbyItem.UNKNOWN : nearby.type;
+            }
+            SignalInfo.Info info = SignalInfo.of(kind);
+            text.append("\nЧТО ЭТО · ").append(info.title).append('\n').append(info.full());
+            text.append("\n\nТап по сигналу — детали. «ОХОТА» — искать по шагам.");
+            final String huntKind = kind;
+            final Suspicion suspicion = Suspicion.of(target);
             new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(target.displayName())
                     .setMessage(text.toString())
@@ -443,6 +457,9 @@ public class RadarFragment extends Fragment {
                         intent.putExtra(HuntActivity.EXTRA_NAME,
                                 target.isBeacon() ? "МАЯК" : target.displayName());
                         intent.putExtra(HuntActivity.EXTRA_TX, target.txPower);
+                        intent.putExtra(HuntActivity.EXTRA_TYPE, huntKind);
+                        intent.putExtra(HuntActivity.EXTRA_RISK, suspicion.score);
+                        intent.putExtra(HuntActivity.EXTRA_REASON, suspicion.reason);
                         startActivity(intent);
                     })
                     .setPositiveButton("ЗАКРЫТЬ", null)

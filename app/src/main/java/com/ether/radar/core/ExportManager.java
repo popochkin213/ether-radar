@@ -34,6 +34,14 @@ public final class ExportManager {
         return write(context, "ether-track-" + stamp() + ".gpx", gpx);
     }
 
+    public static File saveHuntCsv(Context context, String content) throws IOException {
+        return write(context, "ether-hunt-" + stamp() + ".csv", content);
+    }
+
+    public static File saveHuntGpx(Context context, String content) throws IOException {
+        return write(context, "ether-hunt-" + stamp() + ".gpx", content);
+    }
+
     public static File saveSnapshot(Context context, Bitmap bitmap) throws IOException {
         File dir = new File(context.getCacheDir(), "exports");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("Нет каталога exports");

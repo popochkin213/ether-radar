@@ -54,11 +54,12 @@ public final class NearbyBuilder {
             case NearbyItem.CAR: return 7;
             case NearbyItem.IOT: return 8;
             case NearbyItem.PRINTER: return 9;
-            case NearbyItem.ROUTER: return 10;
-            case NearbyItem.SERVER: return 11;
-            case NearbyItem.TRACKER: return 12;
-            case NearbyItem.BEACON: return 13;
-            default: return 14;
+            case NearbyItem.PERIPHERAL: return 10;
+            case NearbyItem.ROUTER: return 11;
+            case NearbyItem.SERVER: return 12;
+            case NearbyItem.TRACKER: return 13;
+            case NearbyItem.BEACON: return 14;
+            default: return 15;
         }
     }
 
@@ -82,6 +83,12 @@ public final class NearbyBuilder {
                 return new NearbyItem("ble:" + d.address, d.vendor + "-УСТРОЙСТВО",
                         NearbyItem.PHONE, d.vendor, "BLE", d.address,
                         "имя не рекламируется", d.signal(), d.txPower, false);
+            }
+            String mf = d.manufacturerList == null ? "" : d.manufacturerList.toLowerCase(Locale.ROOT);
+            if (contains(mf, "microsoft", "logitech", "razer", "keychron", "dell", "hp")) {
+                return new NearbyItem("ble:" + d.address, "ПЕРИФЕРИЯ · " + d.manufacturerList,
+                        NearbyItem.PERIPHERAL, d.vendor, "BLE", d.address,
+                        "мышь/клавиатура/гарнитура", d.signal(), d.txPower, false);
             }
             if ("—".equals(d.vendor)) return null;
             type = NearbyItem.UNKNOWN;
@@ -194,6 +201,9 @@ public final class NearbyBuilder {
         }
         if (contains(n, "printer", "laserjet", "canon", "epson", "brother", "hp ")) {
             return NearbyItem.PRINTER;
+        }
+        if (contains(n, "mouse", "keyboard", "peripheral", "mx master", "logitech")) {
+            return NearbyItem.PERIPHERAL;
         }
         if (contains(n, "pc", "desktop", "laptop", "thinkpad", "macbook", "windows",
                 "surface", "imac", "computer")) {
@@ -323,6 +333,7 @@ public final class NearbyBuilder {
             case NearbyItem.ROUTER: return "РОУТЕР";
             case NearbyItem.SERVER: return "СЕРВЕР";
             case NearbyItem.PRINTER: return "ПРИНТЕР";
+            case NearbyItem.PERIPHERAL: return "ПЕРИФЕРИЯ";
             case NearbyItem.TRACKER: return "МЕТКА";
             case NearbyItem.BEACON: return "МАЯК";
             default: return "?";

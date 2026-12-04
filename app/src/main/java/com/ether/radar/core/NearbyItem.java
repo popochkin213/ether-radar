@@ -18,6 +18,7 @@ public final class NearbyItem {
     public static final String ROUTER = "ROUTER";
     public static final String SERVER = "SERVER";
     public static final String PRINTER = "PRINTER";
+    public static final String PERIPHERAL = "PERIPHERAL";
     public static final String BEACON = "BEACON";
     public static final String UNKNOWN = "UNKNOWN";
 
@@ -65,6 +66,7 @@ public final class NearbyItem {
             case ROUTER: return "РОУТЕР";
             case SERVER: return "СЕРВЕР / NAS";
             case PRINTER: return "ПРИНТЕР";
+            case PERIPHERAL: return "ПЕРИФЕРИЯ";
             case BEACON: return "МАЯК ЭФИРА";
             default: return "УСТРОЙСТВО";
         }

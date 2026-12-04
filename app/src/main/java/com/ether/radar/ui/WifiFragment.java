@@ -16,7 +16,9 @@ import com.ether.radar.R;
 import com.ether.radar.core.ChannelMath;
 import com.ether.radar.core.EtherEngine;
 import com.ether.radar.core.NearbyBuilder;
+import com.ether.radar.core.NearbyItem;
 import com.ether.radar.core.SecurityAudit;
+import com.ether.radar.core.SignalInfo;
 import com.ether.radar.core.Snapshot;
 import com.ether.radar.core.WifiNetwork;
 import com.google.android.material.button.MaterialButton;
@@ -241,7 +243,11 @@ public class WifiFragment extends Fragment {
         for (String issue : SecurityAudit.issues(n)) {
             b.append("• ").append(issue).append('\n');
         }
-        b.append("\nПриложение не подключается к сети.");
+        String kind = NearbyBuilder.typeFromSsid(n.displaySsid());
+        if (kind == null && NearbyBuilder.isHotspotLike(n)) kind = NearbyItem.PHONE;
+        SignalInfo.Info info = SignalInfo.of(kind);
+        b.append("\nЧТО ЭТО · ").append(info.title).append('\n').append(info.full());
+        b.append("\n\nПриложение не подключается к сети.");
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(n.displaySsid())
                 .setMessage(b.toString())

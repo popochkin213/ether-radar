@@ -1,5 +1,7 @@
 package com.ether.radar.core;
 
+import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 
@@ -33,5 +35,26 @@ public final class ShareUtils {
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, text);
         fragment.startActivity(Intent.createChooser(send, title));
+    }
+
+    public static void shareFile(Activity activity, File file, String mime, String title) {
+        if (activity == null || file == null || !file.exists()) return;
+        try {
+            Uri uri = FileProvider.getUriForFile(activity,
+                    activity.getPackageName() + ".fileprovider", file);
+            Intent send = new Intent(Intent.ACTION_SEND)
+                    .setType(mime)
+                    .putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(Intent.createChooser(send, title));
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void shareText(Activity activity, String text, String title) {
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, text);
+        activity.startActivity(Intent.createChooser(send, title));
     }
 }

@@ -17,8 +17,12 @@ import com.ether.radar.MainActivity;
 import com.ether.radar.R;
 import com.ether.radar.core.BleDevice;
 import com.ether.radar.core.EtherEngine;
+import com.ether.radar.core.NearbyBuilder;
+import com.ether.radar.core.NearbyItem;
 import com.ether.radar.core.Radios;
+import com.ether.radar.core.SignalInfo;
 import com.ether.radar.core.Snapshot;
+import com.ether.radar.core.Suspicion;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -315,7 +319,17 @@ public class BleFragment extends Fragment {
             b.append("\nЭто похоже на метку, но она не «ходит» за тобой по базе. ")
                     .append("Может быть своя или соседская.\n");
         }
-        b.append("\nПодключения нет — только пассивный приём рекламы.");
+        String kind;
+        if (d.isBeacon()) kind = NearbyItem.BEACON;
+        else if (d.trackerKind != null) kind = NearbyItem.TRACKER;
+        else kind = NearbyBuilder.typeFromName(d.displayName());
+        if (kind == null) {
+            NearbyItem nearby = NearbyBuilder.fromBle(d);
+            kind = nearby == null ? NearbyItem.UNKNOWN : nearby.type;
+        }
+        SignalInfo.Info info = SignalInfo.of(kind);
+        b.append("\nЧТО ЭТО · ").append(info.title).append('\n').append(info.full());
+        b.append("\n\nПодключения нет — только пассивный приём рекламы.");
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(d.displayName())
@@ -326,6 +340,18 @@ public class BleFragment extends Fragment {
                     intent.putExtra(HuntActivity.EXTRA_NAME,
                             d.isBeacon() ? "МАЯК" : d.displayName());
                     intent.putExtra(HuntActivity.EXTRA_TX, d.txPower);
+                    String huntKind;
+                    if (d.isBeacon()) huntKind = NearbyItem.BEACON;
+                    else if (d.trackerKind != null) huntKind = NearbyItem.TRACKER;
+                    else huntKind = NearbyBuilder.typeFromName(d.displayName());
+                    if (huntKind == null) {
+                        NearbyItem nearby = NearbyBuilder.fromBle(d);
+                        huntKind = nearby == null ? NearbyItem.UNKNOWN : nearby.type;
+                    }
+                    Suspicion suspicion = Suspicion.of(d);
+                    intent.putExtra(HuntActivity.EXTRA_TYPE, huntKind);
+                    intent.putExtra(HuntActivity.EXTRA_RISK, suspicion.score);
+                    intent.putExtra(HuntActivity.EXTRA_REASON, suspicion.reason);
                     startActivity(intent);
                 })
                 .setNegativeButton("ЗАКРЫТЬ", null);
