@@ -3,6 +3,7 @@ package com.ether.radar;
 import com.ether.radar.core.BleDevice;
 import com.ether.radar.core.NearbyBuilder;
 import com.ether.radar.core.NearbyItem;
+import com.ether.radar.core.WifiNetwork;
 
 import org.junit.Test;
 
@@ -62,6 +63,30 @@ public class NearbyBuilderTest {
         NearbyItem beaconItem = NearbyBuilder.fromBle(beacon);
         assertEquals(NearbyItem.BEACON, beaconItem.type);
         assertTrue(beaconItem.detail.contains("ВАУ"));
+    }
+
+    @Test
+    public void detectsLikelyMobileHotspot() {
+        WifiNetwork randomCustom = wifi("DA:11:22:33:44:55", "MyNet", "—");
+        assertTrue(NearbyBuilder.isHotspotLike(randomCustom));
+        assertEquals(NearbyItem.PHONE, NearbyBuilder.fromWifi(randomCustom).type);
+
+        WifiNetwork phoneVendor = wifi("A4:83:E7:12:34:56", "Personal", "Apple");
+        assertTrue(NearbyBuilder.isHotspotLike(phoneVendor));
+
+        WifiNetwork router = wifi("DA:11:22:33:44:55", "TP-LINK_5G", "—");
+        assertFalse(NearbyBuilder.isHotspotLike(router));
+
+        WifiNetwork direct = wifi("DA:11:22:33:44:55", "DIRECT-AB-PC", "—");
+        assertFalse(NearbyBuilder.isHotspotLike(direct));
+
+        WifiNetwork normal = wifi("20:11:22:33:44:55", "Cafe", "—");
+        assertFalse(NearbyBuilder.isHotspotLike(normal));
+    }
+
+    private WifiNetwork wifi(String bssid, String ssid, String vendor) {
+        return new WifiNetwork(bssid, ssid, "[WPA2-PSK-CCMP][ESS]", "WPA2",
+                "2.4 ГГц", vendor, -60, 2437, 6, 20, false, 1L);
     }
 
     @Test

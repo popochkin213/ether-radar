@@ -109,9 +109,44 @@ public final class NearbyBuilder {
         String ssid = n.displaySsid();
         if (ssid == null || ssid.startsWith("<")) return null;
         String type = typeFromSsid(ssid);
-        if (type == null) return null;
+        if (type == null) {
+            if (!isHotspotLike(n)) return null;
+            return new NearbyItem("wifi:" + n.bssid, ssid, NearbyItem.PHONE,
+                    n.vendor, "WI-FI", n.bssid,
+                    "возможно хотспот / мобильный интернет", n.signal(), -127, false);
+        }
         return new NearbyItem("wifi:" + n.bssid, ssid, type, n.vendor, "WI-FI",
                 n.bssid, "SSID ХОТСПОТА", n.signal(), -127, true);
+    }
+
+    /**
+     * Возможная точка доступа телефона: случайный BSSID, телефонный вендор,
+     * ключевые слова хотспота. Обычные роутеры отбрасываем.
+     * Мобильный интернет без точки доступа из эфира не виден.
+     */
+    public static boolean isHotspotLike(WifiNetwork n) {
+        if (n == null) return false;
+        String ssid = n.displaySsid();
+        if (ssid == null || ssid.startsWith("<")) return false;
+        String type = typeFromSsid(ssid);
+        if (type != null) {
+            return NearbyItem.PHONE.equals(type) || NearbyItem.TABLET.equals(type);
+        }
+        String s = ssid.toLowerCase(Locale.ROOT);
+        if (s.startsWith("direct-")) return false;
+        if (isRouterSsid(s)) return false;
+        if (VendorDb.isRandomMac(n.bssid)) return true;
+        if (isPhoneVendor(n.vendor)) return true;
+        return contains(s, "hotspot", "tether", "mifi", "pocket wifi", "androidap",
+                "4g", "lte", "5g", "personal hotspot", "mobile ap");
+    }
+
+    private static boolean isRouterSsid(String s) {
+        return contains(s, "tp-link", "tp link", "tplink", "mikrotik", "keenetic",
+                "netgear", "d-link", "dlink", "tenda", "zyxel", "ubiquiti", "unifi",
+                "mercusys", "totolink", "router", "rt-", "rt_", "starlink",
+                "dom.ru", "beeline", "megafon", "mts_", "tele2", "rostelecom",
+                "asus", "linksys", "xiaomi_router", "redmi_router");
     }
 
     /** @return тип или null, если это не телефон/гаджет, а обычный роутер. */

@@ -266,8 +266,7 @@ public class RadarFragment extends Fragment {
         int wifi = 0;
         for (WifiNetwork n : s.wifi) {
             if (wifi++ >= 28) break;
-            boolean phone = NearbyItem.PHONE.equals(
-                    NearbyBuilder.typeFromSsid(n.displaySsid()));
+            boolean phone = NearbyBuilder.isHotspotLike(n);
             out.add(new RadarView.Blip(n.bssid, n.displaySsid(), n.signal(), 0, false, phone));
         }
         for (BleDevice d : s.ble) {

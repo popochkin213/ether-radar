@@ -184,7 +184,7 @@
             android:layout_marginTop="6dp"
             android:background="@color/surface"
             android:padding="12dp"
-            android:text="Имена — только те, что телефон сам светит в эфир: BLE local name или SSID хотспота. Номеров, IMEI и содержимого чужого телефона здесь нет. MAC может быть случайным. Не публикуй чужие имена и адреса."
+            android:text="Имена — только то, что телефон сам светит в эфир: BLE local name или SSID хотспота. Если человек включил только мобильный интернет без точки доступа и без Bluetooth, он физически не виден ни одному сканеру. Номеров, IMEI и содержимого чужого телефона здесь нет. MAC может быть случайным."
             android:textColor="@color/dim"
             android:textSize="9sp" />
     </LinearLayout>

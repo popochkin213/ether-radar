@@ -15,6 +15,7 @@ import androidx.fragment.app.Fragment;
 import com.ether.radar.R;
 import com.ether.radar.core.ChannelMath;
 import com.ether.radar.core.EtherEngine;
+import com.ether.radar.core.NearbyBuilder;
 import com.ether.radar.core.SecurityAudit;
 import com.ether.radar.core.Snapshot;
 import com.ether.radar.core.WifiNetwork;
@@ -101,12 +102,14 @@ public class WifiFragment extends Fragment {
         int twins = 0;
         int five = 0;
         int six = 0;
+        int hotspots = 0;
         int[] channels = new int[14];
         for (WifiNetwork n : s.wifi) {
             if (n.isOpen()) open++;
             if (n.evilTwin) twins++;
             if (ChannelMath.is5(n.frequency)) five++;
             if (ChannelMath.is6(n.frequency)) six++;
+            if (NearbyBuilder.isHotspotLike(n)) hotspots++;
             if (ChannelMath.is24(n.frequency)
                     && n.channel >= 1 && n.channel <= 14) {
                 channels[n.channel - 1]++;
@@ -116,6 +119,9 @@ public class WifiFragment extends Fragment {
         tvOpen.setText(String.valueOf(open));
         tvTwins.setText(String.valueOf(twins));
         tv5g.setText(String.valueOf(five));
+        tvHint.setText(hotspots > 0
+                ? "ХОТСПОТОВ: " + hotspots + " · СЕТЬ → ДЕТАЛИ"
+                : "СЕТЬ → ДЕТАЛИ");
         channelView.setData(channels, five, six);
 
         List<WifiNetwork> shown = new ArrayList<>();
@@ -171,6 +177,7 @@ public class WifiFragment extends Fragment {
         if (n.wps) tagText.append(" · WPS");
         if (n.evilTwin) tagText.append(" · ДВОЙНИК?");
         if (n.isOpen()) tagText.append(" · ОТКРЫТА");
+        if (NearbyBuilder.isHotspotLike(n)) tagText.append(" · ХОТСПОТ?");
         tags.setText(tagText.toString());
         int riskColor = riskColor(n);
         tags.setTextColor(riskColor);
