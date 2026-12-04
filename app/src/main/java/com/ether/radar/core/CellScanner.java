@@ -46,18 +46,26 @@ public final class CellScanner {
                 callback.onCells(Collections.emptyList());
                 return;
             }
-            String operator;
+            String networkName;
+            String simName;
+            String mccMnc;
             try {
-                operator = telephony.getNetworkOperatorName();
+                networkName = telephony.getNetworkOperatorName();
+                simName = telephony.getSimOperatorName();
+                mccMnc = telephony.getNetworkOperator();
+                if (mccMnc == null || mccMnc.isEmpty()) mccMnc = telephony.getSimOperator();
             } catch (Exception e) {
-                operator = "";
+                networkName = "";
+                simName = "";
+                mccMnc = "";
             }
-            if (operator == null || operator.isEmpty()) operator = "—";
+            String operator = OperatorNames.resolve(mccMnc, networkName, simName);
+            String code = OperatorNames.code(mccMnc);
 
             Map<String, CellTower> map = new LinkedHashMap<>();
             for (CellInfo info : all) {
                 try {
-                    CellTower tower = parse(info, operator);
+                    CellTower tower = parse(info, operator, code);
                     if (tower == null) continue;
                     CellTower old = map.get(tower.id);
                     if (old == null || tower.dbm > old.dbm) map.put(tower.id, tower);
@@ -81,34 +89,34 @@ public final class CellScanner {
         }
     }
 
-    private CellTower parse(CellInfo info, String operator) {
+    private CellTower parse(CellInfo info, String operator, String mccMnc) {
         if (info instanceof CellInfoLte) {
             CellInfoLte lte = (CellInfoLte) info;
             int ci = lte.getCellIdentity().getCi();
             int pci = lte.getCellIdentity().getPci();
             int dbm = lte.getCellSignalStrength().getDbm();
-            return new CellTower("LTE-" + ci + "-" + pci, "LTE", operator, dbm);
+            return new CellTower("LTE-" + ci + "-" + pci, "LTE", operator, mccMnc, dbm);
         }
         if (info instanceof CellInfoWcdma) {
             CellInfoWcdma w = (CellInfoWcdma) info;
             int cid = w.getCellIdentity().getCid();
             int psc = w.getCellIdentity().getPsc();
             int dbm = w.getCellSignalStrength().getDbm();
-            return new CellTower("3G-" + cid + "-" + psc, "3G", operator, dbm);
+            return new CellTower("3G-" + cid + "-" + psc, "3G", operator, mccMnc, dbm);
         }
         if (info instanceof CellInfoGsm) {
             CellInfoGsm g = (CellInfoGsm) info;
             int cid = g.getCellIdentity().getCid();
             int lac = g.getCellIdentity().getLac();
             int dbm = g.getCellSignalStrength().getDbm();
-            return new CellTower("GSM-" + lac + "-" + cid, "GSM", operator, dbm);
+            return new CellTower("GSM-" + lac + "-" + cid, "GSM", operator, mccMnc, dbm);
         }
         if (info instanceof CellInfoCdma) {
             CellInfoCdma c = (CellInfoCdma) info;
             int bid = c.getCellIdentity().getBasestationId();
             int nid = c.getCellIdentity().getNetworkId();
             int dbm = c.getCellSignalStrength().getDbm();
-            return new CellTower("CDMA-" + nid + "-" + bid, "CDMA", operator, dbm);
+            return new CellTower("CDMA-" + nid + "-" + bid, "CDMA", operator, mccMnc, dbm);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && info instanceof CellInfoNr) {
             CellInfoNr nr = (CellInfoNr) info;
@@ -116,7 +124,7 @@ public final class CellScanner {
             long nci = id.getNci();
             int pci = id.getPci();
             int dbm = nr.getCellSignalStrength().getDbm();
-            return new CellTower("NR-" + nci + "-" + pci, "5G NR", operator, dbm);
+            return new CellTower("NR-" + nci + "-" + pci, "5G NR", operator, mccMnc, dbm);
         }
         return null;
     }

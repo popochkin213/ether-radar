@@ -513,6 +513,7 @@ public class RadarFragment extends Fragment {
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle("СОТА · " + c.type)
                         .setMessage("ID: " + c.id + "\nОПЕРАТОР: " + c.operator
+                                + (c.mccMnc.isEmpty() ? "" : " · MCC/MNC " + c.mccMnc)
                                 + "\nСИГНАЛ: " + c.dbm + " dBm")
                         .setPositiveButton("ЗАКРЫТЬ", null)
                         .show();

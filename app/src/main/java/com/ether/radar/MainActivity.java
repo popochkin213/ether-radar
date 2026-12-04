@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -72,6 +73,9 @@ public class MainActivity extends AppCompatActivity {
                 });
 
         bottomNav = findViewById(R.id.bottom_nav);
+        int surface = ContextCompat.getColor(this, R.color.surface);
+        bottomNav.setBackgroundColor(surface);
+        bottomNav.setBackgroundTintList(ColorStateList.valueOf(surface));
         bottomNav.setOnItemSelectedListener(item -> {
             show(item.getItemId());
             return true;

@@ -12,7 +12,7 @@ BLE-маяк, аудит своей Wi-Fi-сети и wardriving-экспорт.
 | **Пакет** | `com.ether.radar` |
 | **Android** | 8.0+ (minSdk 26, targetSdk 35) |
 | **Интернет** | внешних серверов нет; `INTERNET` нужен только для локальных сокетов аудита своей сети |
-| **Проверено** | сборка, 68 unit/Robolectric-тестов, Android Lint |
+| **Проверено** | сборка, 70 unit/Robolectric-тестов, Android Lint |
 
 ![Постер радара](preview/radar-poster.png)
 
@@ -268,7 +268,7 @@ Wear APK собирается тем же скриптом: `EtherWear-v1.0.apk`
 
 ## Тесты
 
-68 тестов, все зелёные:
+70 тестов, все зелёные:
 
 - `SecurityAuditTest` — WPA/WPA2/WPA3/OWE/WEP/OPEN, WPS, двойники, риск.
 - `ChannelMathTest` — каналы 2.4/5/6 ГГц, ширина.
@@ -286,6 +286,7 @@ Wear APK собирается тем же скриптом: `EtherWear-v1.0.apk`
 - `HeatmapExporterTest` — GeoJSON/CSV тепловой карты и экранирование.
 - `RssiLocalizerTest` — синтетическая цель, оценка координат и отказ при 1 точке.
 - `CompassMathTest` — экран/камера, плоское положение, сглаживание через 0/360°.
+- `OperatorNamesTest` — MCC/MNC вместо мусорного имени оператора.
 - `LanScannerTest` — приватные диапазоны, /24, ARP, метки устройств, сортировка IP.
 - `NearbyBuilderTest` — телефоны/наушники/часы/камеры/ТВ по имени и SSID.
 - `RadarViewTest` — отрисовка постера 1080×1350 (нативная графика Robolectric).
@@ -314,6 +315,7 @@ app/src/main/java/com/ether/radar/
 │   ├── WigleExporter.java     WiGLE CSV 1.4
 │   ├── GpxExporter.java       GPX 1.1
 │   ├── CompassMath.java     экран/камера, сглаживание, кардиналы
+│   ├── OperatorNames.java   MCC/MNC → МТС/МегаФон/Tele2/Билайн
 │   ├── RssiLocalizer.java   оценка координат цели по RSSI
 │   ├── RfPoint.java         точка сигнала на GPS
 │   ├── HeatmapExporter.java GeoJSON/CSV тепловой карты
@@ -358,6 +360,8 @@ app/src/main/java/com/ether/radar/
   `ScanRecord` (manufacturer data, service UUIDs, TX power). Никаких
   `connectGatt`.
 - **Соты**: `TelephonyManager.getAllCellInfo()`, типы LTE/5G NR/3G/GSM/CDMA.
+  Оператор определяется по **MCC/MNC** (МТС/МегаФон/Tele2/Билайн и т.д.), а не по
+  строке, которую иногда отдаёт прошивка; код сети виден в карточке.
 - **Места**: множества BSSID сравниваются по overlap ≥ 0.6 и Jaccard ≥ 0.35.
   GPS не участвует.
 - **«Хвост»**: SQLite-агрегация по `address`: число разных мест, время жизни,
