@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 
 import com.ether.radar.R;
 import com.ether.radar.core.BleDevice;
+import com.ether.radar.core.CameraStatus;
 import com.ether.radar.core.EtherEngine;
 import com.ether.radar.core.NearbyBuilder;
 import com.ether.radar.core.NearbyItem;
@@ -239,7 +240,8 @@ public class NearbyFragment extends Fragment {
                         intent.putExtra(HuntActivity.EXTRA_REASON, suspicion.reason);
                         startActivity(intent);
                     })
-                    .setNegativeButton("ЗАКРЫТЬ", null);
+                    .setNegativeButton("AR-ПРИЗРАК", (dialog, which) ->
+                            openGhost("ble:" + item.address));
             if (d != null && d.isBeacon()) {
                 builder.setPositiveButton("ОТВЕТИТЬ", (dialog, which) -> showReplyDialog());
             } else if (d != null && d.followed) {
@@ -247,6 +249,8 @@ public class NearbyFragment extends Fragment {
                     engine.ignoreDevice(item.address);
                     toast("Больше не считаю это хвостом");
                 });
+            } else {
+                builder.setPositiveButton("ЗАКРЫТЬ", null);
             }
             builder.show();
             return;
@@ -272,11 +276,30 @@ public class NearbyFragment extends Fragment {
         SignalInfo.Info si = SignalInfo.of(item.type);
         b.append("\nЧТО ЭТО · ").append(si.title).append('\n').append(si.full());
         b.append("\n\nЭто публичный SSID, который сеть сама транслирует. Сеть не взламывается.");
-        new MaterialAlertDialogBuilder(requireContext())
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(item.name)
-                .setMessage(b.toString())
-                .setPositiveButton("ЗАКРЫТЬ", null)
-                .show();
+                .setMessage(b.toString());
+        if (n != null && CameraStatus.isCamera(n)) {
+            final String cameraBssid = n.bssid;
+            b.append("\n\nКАМЕРА   ").append(CameraStatus.kind(n)).append('\n');
+            b.append("СТАТУС   ")
+                    .append(CameraStatus.airLine(n, System.currentTimeMillis())).append('\n');
+            b.append("ЗАПИСЬ   ").append(CameraStatus.recordingState()).append('\n');
+            b.append(CameraStatus.meaning());
+            builder.setMessage(b.toString())
+                    .setNeutralButton("AR-ПРИЗРАК", (dialog, which) ->
+                            openGhost("wifi:" + cameraBssid))
+                    .setPositiveButton("ЗАКРЫТЬ", null);
+        } else {
+            builder.setPositiveButton("ЗАКРЫТЬ", null);
+        }
+        builder.show();
+    }
+
+    private void openGhost(String id) {
+        Intent intent = new Intent(requireContext(), GhostActivity.class);
+        if (id != null) intent.putExtra(GhostActivity.EXTRA_ID, id);
+        startActivity(intent);
     }
 
     private void showReplyDialog() {

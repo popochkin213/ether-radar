@@ -30,6 +30,16 @@ public class CompassMathTest {
     }
 
     @Test
+    public void bearingAndRelative() {
+        float north = CompassMath.bearingTo(0.0, 0.0, 0.001, 0.0);
+        assertTrue(north < 1 || north > 359);
+        float east = CompassMath.bearingTo(0.0, 0.0, 0.0, 0.001);
+        assertTrue(east > 80 && east < 100);
+        assertEquals(20f, CompassMath.relativeBearing(30f, 10f), 0.01f);
+        assertEquals(-20f, CompassMath.relativeBearing(350f, 10f), 0.01f);
+    }
+
+    @Test
     public void cardinalAndFormat() {
         assertEquals("С", CompassMath.cardinal(0));
         assertEquals("В", CompassMath.cardinal(90));

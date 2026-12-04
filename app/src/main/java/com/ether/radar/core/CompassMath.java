@@ -33,13 +33,29 @@ public final class CompassMath {
     }
 
     public static float azimuth(float east, float north) {
-        if (Math.abs(east) + Math.abs(north) < 0.0001f) return 0;
+        if (Math.abs(east) + Math.abs(north) < 0.0000001f) return 0;
         float deg = (float) Math.toDegrees(Math.atan2(east, north));
         if (deg < 0) deg += 360;
         return deg;
     }
 
     /** Круглое сглаживание без скачка 359°→1°. */
+    /** Направление от точки A к точке B: 0° север, 90° восток. */
+    public static float bearingTo(double lat1, double lon1, double lat2, double lon2) {
+        double phi1 = Math.toRadians(lat1);
+        double phi2 = Math.toRadians(lat2);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double y = Math.sin(dLon) * Math.cos(phi2);
+        double x = Math.cos(phi1) * Math.sin(phi2)
+                - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon);
+        return azimuth((float) y, (float) x);
+    }
+
+    /** Угол цели относительно направления телефона: -180..180. */
+    public static float relativeBearing(float targetBearing, float heading) {
+        return ((targetBearing - heading + 540f) % 360f) - 180f;
+    }
+
     public static float smoothAngle(float previous, float next, float alpha) {
         if (previous < 0) return next;
         if (next < 0) return previous;

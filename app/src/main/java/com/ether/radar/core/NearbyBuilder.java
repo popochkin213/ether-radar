@@ -204,7 +204,10 @@ public final class NearbyBuilder {
             return NearbyItem.TV;
         }
         if (contains(n, "camera", "cam ", "gopro", "dji", "insta360", "reolink",
-                "hikvision", "dahua", "arlo", "wyze", "eufy", "tapo", "ring")) {
+                "hikvision", "dahua", "arlo", "wyze", "eufy", "tapo", "ring",
+                "ipcam", "ip-cam", "ip_cam", "cctv", "nvr", "dvr", "doorbell",
+                "v380", "yoosee", "icsee", "imou", "ezviz", "uniview", "annke",
+                "swann", "lorex", "amcrest", "foscam", "wisenet", "ptz", "onvif")) {
             return NearbyItem.CAMERA;
         }
         if (contains(n, "bmw", "audi", "tesla", "mercedes", "toyota", "volvo", "kia",
@@ -270,7 +273,10 @@ public final class NearbyBuilder {
             return NearbyItem.TV;
         }
         if (contains(n, "camera", "gopro", "dji", "reolink", "hikvision", "dahua",
-                "arlo", "wyze", "tapo", "eufy", "ring")) {
+                "arlo", "wyze", "tapo", "eufy", "ring", "ipcam", "ip-cam", "ip_cam",
+                "cctv", "nvr", "dvr", "doorbell", "v380", "yoosee", "icsee", "imou",
+                "ezviz", "uniview", "annke", "swann", "lorex", "amcrest", "foscam",
+                "wisenet", "ptz", "onvif")) {
             return NearbyItem.CAMERA;
         }
         if (contains(n, "printer", "canon", "epson", "brother", "hp-")) {

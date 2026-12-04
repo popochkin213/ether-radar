@@ -24,6 +24,7 @@ import androidx.fragment.app.Fragment;
 import com.ether.radar.MainActivity;
 import com.ether.radar.R;
 import com.ether.radar.core.BleDevice;
+import com.ether.radar.core.CameraStatus;
 import com.ether.radar.core.CellTower;
 import com.ether.radar.core.CompassMath;
 import com.ether.radar.core.EtherEngine;
@@ -121,6 +122,10 @@ public class RadarFragment extends Fragment {
         btnProfile = view.findViewById(R.id.btn_profile);
         view.findViewById(R.id.btn_sweep).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SweepActivity.class)));
+        view.findViewById(R.id.btn_ghost).setOnClickListener(v -> openGhost(null));
+        view.findViewById(R.id.btn_ghost_top).setOnClickListener(v -> openGhost(null));
+        view.findViewById(R.id.btn_cameras).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), CameraFinderActivity.class)));
 
         view.findViewById(R.id.btn_permission).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).requestScanPermissions());
@@ -476,6 +481,8 @@ public class RadarFragment extends Fragment {
                         intent.putExtra(HuntActivity.EXTRA_REASON, suspicion.reason);
                         startActivity(intent);
                     })
+                    .setNegativeButton("AR-ПРИЗРАК", (dialog, which) ->
+                            openGhost("ble:" + target.address))
                     .setPositiveButton("ЗАКРЫТЬ", null)
                     .show();
             return;
@@ -501,6 +508,27 @@ public class RadarFragment extends Fragment {
             for (String issue : SecurityAudit.issues(found)) {
                 text.append("• ").append(issue).append('\n');
             }
+            if (CameraStatus.isCamera(found)) {
+                final String cameraBssid = found.bssid;
+                text.append("\nКАМЕРА   ").append(CameraStatus.kind(found)).append('\n');
+                text.append("СТАТУС   ")
+                        .append(CameraStatus.airLine(found, System.currentTimeMillis()))
+                        .append('\n');
+                text.append("ЗАПИСЬ   ").append(CameraStatus.recordingState()).append('\n');
+                text.append("ОТКЛИК   проверяется только в своей сети\n\n");
+                text.append(CameraStatus.meaning());
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(found.displaySsid())
+                        .setMessage(text.toString())
+                        .setNeutralButton("AR-ПРИЗРАК", (dialog, which) ->
+                                openGhost("wifi:" + cameraBssid))
+                        .setNegativeButton("ПОИСК КАМЕР", (dialog, which) ->
+                                startActivity(new Intent(requireContext(),
+                                        CameraFinderActivity.class)))
+                        .setPositiveButton("ЗАКРЫТЬ", null)
+                        .show();
+                return;
+            }
             new MaterialAlertDialogBuilder(requireContext())
                     .setTitle(found.displaySsid())
                     .setMessage(text.toString())
@@ -521,6 +549,12 @@ public class RadarFragment extends Fragment {
                 return;
             }
         }
+    }
+
+    private void openGhost(String id) {
+        Intent intent = new Intent(requireContext(), GhostActivity.class);
+        if (id != null) intent.putExtra(GhostActivity.EXTRA_ID, id);
+        startActivity(intent);
     }
 
     private void toggleSound() {

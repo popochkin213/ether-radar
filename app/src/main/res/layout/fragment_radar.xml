@@ -292,10 +292,30 @@
             app:strokeColor="@color/stroke"
             app:strokeWidth="1dp">
 
-            <com.ether.radar.ui.RadarView
-                android:id="@+id/radar"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:layout_height="match_parent">
+
+                <com.ether.radar.ui.RadarView
+                    android:id="@+id/radar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_ghost_top"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="AR · ПРИЗРАК"
+                    android:textColor="@color/black"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="20dp" />
+            </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
@@ -428,6 +448,17 @@
             app:strokeColor="@color/stroke" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_ghost"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:text="ПРИЗРАК · AR-РАДАР"
+            android:textColor="@color/black"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_sweep"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
@@ -435,6 +466,18 @@
             android:layout_marginTop="6dp"
             android:text="АНТИЖУЧОК · ПРОВЕРКА"
             android:textColor="@color/magenta"
+            android:textSize="10sp"
+            app:cornerRadius="10dp"
+            app:strokeColor="@color/stroke" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cameras"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="ПОИСК КАМЕР · ЭФИР / RTSP"
+            android:textColor="@color/amber"
             android:textSize="10sp"
             app:cornerRadius="10dp"
             app:strokeColor="@color/stroke" />
