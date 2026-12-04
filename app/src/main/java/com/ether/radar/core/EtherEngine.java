@@ -598,8 +598,14 @@ public final class EtherEngine {
             d.followReason = old.followReason;
             d.rssiSmooth = Math.round(old.rssiSmooth * 0.65f + hit.rssi * 0.35f);
             d.maxRssi = Math.max(old.maxRssi, hit.rssi);
-            d.sightings = old.sightings + 1;
             d.firstSeen = old.firstSeen;
+            d.lastCountedAt = old.lastCountedAt;
+            if (hit.ts - old.lastCountedAt > 5000) {
+                d.sightings = old.sightings + 1;
+                d.lastCountedAt = hit.ts;
+            } else {
+                d.sightings = old.sightings;
+            }
             if (d.beaconMessage == null) d.beaconMessage = old.beaconMessage;
         }
         bleMap.put(hit.address, d);

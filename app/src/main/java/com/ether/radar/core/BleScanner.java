@@ -124,7 +124,10 @@ public final class BleScanner {
                     .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
                     .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                builder.setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED);
+                try {
+                    builder.setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED);
+                } catch (Exception ignored) {
+                }
             }
             ScanSettings settings = builder.build();
             scanner.startScan(null, settings, scanCallback);

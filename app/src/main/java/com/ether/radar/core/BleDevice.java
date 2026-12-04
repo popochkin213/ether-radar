@@ -20,6 +20,7 @@ public final class BleDevice {
     public int maxRssi;
     public int sightings;
     public long firstSeen;
+    public long lastCountedAt;
     public String serviceList = "—";
     public String manufacturerList = "—";
 
@@ -41,6 +42,7 @@ public final class BleDevice {
         this.maxRssi = rssi;
         this.sightings = 1;
         this.firstSeen = lastSeen;
+        this.lastCountedAt = lastSeen;
     }
 
     public int signal() {

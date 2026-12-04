@@ -15,6 +15,13 @@ BLE-маяк, аудит своей Wi-Fi-сети и wardriving-экспорт.
 
 ![Постер радара](preview/radar-poster.png)
 
+## Скачать публично
+
+[**Последний APK на GitHub Releases**](https://github.com/popochkin213/ether-radar/releases/latest/download/EtherRadar-v1.0.apk)
+· [страница релиза](https://github.com/popochkin213/ether-radar/releases/latest)
+
+![QR на публичный APK](preview/github-qr.png)
+
 ## Что умеет
 
 ### Радар

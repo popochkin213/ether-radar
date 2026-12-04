@@ -30,6 +30,7 @@ public final class WifiScanner {
     private boolean started;
     private long lastRequest;
     private String lastError;
+    private int lastHash;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -106,6 +107,12 @@ public final class WifiScanner {
         try {
             List<ScanResult> results = wifi == null ? null : wifi.getScanResults();
             if (results == null) results = Collections.emptyList();
+            int hash = 17;
+            for (ScanResult r : results) {
+                hash = hash * 31 + (r.BSSID == null ? 0 : r.BSSID.hashCode()) * 31 + r.level;
+            }
+            if (cached && hash == lastHash) return;
+            lastHash = hash;
             callback.onWifi(results, cached);
             lastError = null;
         } catch (SecurityException e) {
