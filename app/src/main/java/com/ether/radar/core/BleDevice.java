@@ -24,6 +24,7 @@ public final class BleDevice {
     public long lastCountedAt;
     public String serviceList = "—";
     public String manufacturerList = "—";
+    public String appleHint;
 
     public BleDevice(String address, String name, String vendor, String trackerKind,
                      String beaconMessage, int rssi, int txPower, boolean connectable,

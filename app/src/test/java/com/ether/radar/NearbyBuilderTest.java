@@ -90,6 +90,16 @@ public class NearbyBuilderTest {
     }
 
     @Test
+    public void appleManufacturerIsDetected() {
+        BleDevice d = new BleDevice("DD:11:22:33:44:55", "", "—", null,
+                null, -60, -127, false, true, 0, 1L);
+        d.appleHint = "APPLE NEARBY";
+        NearbyItem item = NearbyBuilder.fromBle(d);
+        assertEquals(NearbyItem.APPLE, item.type);
+        assertTrue(item.name.contains("APPLE"));
+    }
+
+    @Test
     public void unnamedPhoneVendorIsLikelyPhone() {
         BleDevice d = new BleDevice("CC:11:22:33:44:55", "", "Apple", null,
                 null, -70, -127, false, true, 0, 1L);

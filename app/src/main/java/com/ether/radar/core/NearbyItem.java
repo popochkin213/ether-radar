@@ -6,6 +6,7 @@ import java.util.Locale;
 public final class NearbyItem {
 
     public static final String PHONE = "PHONE";
+    public static final String APPLE = "APPLE";
     public static final String TABLET = "TABLET";
     public static final String AUDIO = "AUDIO";
     public static final String WEARABLE = "WEARABLE";
@@ -54,6 +55,7 @@ public final class NearbyItem {
     public String typeLabel() {
         switch (type) {
             case PHONE: return likely ? "ТЕЛЕФОН" : "ВОЗМОЖНО ТЕЛЕФОН";
+            case APPLE: return "APPLE-УСТРОЙСТВО";
             case TABLET: return "ПЛАНШЕТ";
             case AUDIO: return "НАУШНИКИ / АУДИО";
             case WEARABLE: return "ЧАСЫ / БРАСЛЕТ";

@@ -27,6 +27,13 @@ public final class SignalInfo {
     public static Info of(String type) {
         if (type == null) return unknown();
         switch (type) {
+            case NearbyItem.APPLE:
+                return new Info("APPLE-УСТРОЙСТВО",
+                        "Apple-устройство в BLE: iPhone, iPad, Watch, Mac, AirPods или "
+                                + "Find My-метка. Точную модель по одному пакету не определить.",
+                        "Если это iPhone/iPad/Watch — обычно Nearby Info. Ищи через «ОХОТУ». "
+                                + "Если это AirPods — аудио, не трекер.",
+                        "Не подключайся к чужим устройствам.");
             case NearbyItem.PHONE:
                 return new Info("ТЕЛЕФОН / ХОТСПОТ",
                         "Телефон или его точка доступа. В эфире видны только имя, вендор, "

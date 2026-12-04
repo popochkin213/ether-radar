@@ -132,7 +132,7 @@ public class RadarFragment extends Fragment {
             render();
         });
         btnProfile.setOnClickListener(v -> {
-            int next = (engine.profile() + 1) % 3;
+            int next = (engine.profile() + 1) % 4;
             engine.setProfile(next);
             toast("Режим скана: " + EtherEngine.profileLabel(next));
             render();
@@ -268,7 +268,7 @@ public class RadarFragment extends Fragment {
         tvPlace.setText(s.place == null
                 ? "МЕСТО · ПОИСК ОТПЕЧАТКА…"
                 : "МЕСТО · " + s.place.name.toUpperCase(Locale.getDefault()));
-        tvGps.setText(gpsText(s.location, core));
+        tvGps.setText(gpsText(s, core));
 
         tvWifiCount.setText(String.valueOf(s.wifi.size()));
         tvBleCount.setText(String.valueOf(s.ble.size()));
@@ -301,10 +301,11 @@ public class RadarFragment extends Fragment {
         tvStatus.setTextColor(ContextCompat.getColor(requireContext(), color));
     }
 
-    private String gpsText(GeoPoint p, boolean permission) {
+    private String gpsText(Snapshot s, boolean permission) {
         if (!permission) return "GPS · НЕТ ДОСТУПА";
+        GeoPoint p = s.location;
         if (p == null) return "GPS · ЖДУ СИГНАЛ";
-        return String.format(Locale.US, "GPS · %.5f, %.5f · ±%.0f м",
+        return String.format(Locale.US, "GPS %.5f, %.5f ±%.0f м",
                 p.lat, p.lon, p.accuracy);
     }
 

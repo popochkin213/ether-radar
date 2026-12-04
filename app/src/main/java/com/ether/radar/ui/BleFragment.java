@@ -308,6 +308,9 @@ public class BleFragment extends Fragment {
         b.append("АДРЕС    ").append(d.randomAddress ? "приватный / рандомизируется" : "публичный").append('\n');
         b.append("СЕРВИСЫ  ").append(d.serviceList).append('\n');
         b.append("MANUF.   ").append(d.manufacturerList).append('\n');
+        if (d.appleHint != null) {
+            b.append("APPLE    ").append(d.appleHint).append('\n');
+        }
         b.append("МЕТКА    ").append(d.trackerKind == null ? "не распознана" : d.trackerKind).append('\n');
         if (d.isBeacon()) {
             b.append("МАЯК     «").append(d.beaconMessage).append("»\n");

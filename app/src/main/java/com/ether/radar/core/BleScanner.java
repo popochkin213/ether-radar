@@ -32,6 +32,7 @@ public final class BleScanner {
         public final String trackerKind;
         public final String beaconMessage;
         public final String replyText;
+        public final String appleHint;
         public final String serviceList;
         public final String manufacturerList;
         public final int rssi;
@@ -42,14 +43,16 @@ public final class BleScanner {
         public final long ts;
 
         Hit(String address, String name, String vendor, String trackerKind, String beaconMessage,
-            String replyText, String serviceList, String manufacturerList, int rssi, int txPower,
-            boolean connectable, boolean randomAddress, int serviceCount, long ts) {
+            String replyText, String appleHint, String serviceList, String manufacturerList,
+            int rssi, int txPower, boolean connectable, boolean randomAddress,
+            int serviceCount, long ts) {
             this.address = address;
             this.name = name;
             this.vendor = vendor;
             this.trackerKind = trackerKind;
             this.beaconMessage = beaconMessage;
             this.replyText = replyText;
+            this.appleHint = appleHint;
             this.serviceList = serviceList;
             this.manufacturerList = manufacturerList;
             this.rssi = rssi;
@@ -190,7 +193,16 @@ public final class BleScanner {
             String trackerKind = TrackerSignatures.detect(record, name);
             String beaconMessage = null;
             String replyText = null;
+            String appleHint = null;
             if (record != null) {
+                byte[] apple = record.getManufacturerSpecificData(0x004C);
+                if (apple != null && apple.length > 0) {
+                    if (apple[0] == 0x10) appleHint = "APPLE NEARBY";
+                    else if (apple[0] == 0x05) appleHint = "AIRDROP";
+                    else if (apple[0] == 0x07 || apple[0] == 0x0E || apple[0] == 0x19) {
+                        appleHint = "AIRPODS";
+                    } else if (apple[0] != 0x12) appleHint = "APPLE";
+                }
                 byte[] custom = record.getManufacturerSpecificData(BeaconProtocol.COMPANY_ID);
                 if (custom != null) {
                     replyText = BeaconProtocol.decodeReply(custom);
@@ -215,6 +227,7 @@ public final class BleScanner {
                     trackerKind,
                     beaconMessage,
                     replyText,
+                    appleHint,
                     serviceList,
                     manufacturerList,
                     result.getRssi(),

@@ -36,6 +36,7 @@ public final class EtherEngine {
     public static final int PROFILE_TURBO = 0;
     public static final int PROFILE_BALANCED = 1;
     public static final int PROFILE_SAVER = 2;
+    public static final int PROFILE_AUTO = 3;
 
     private static volatile EtherEngine instance;
 
@@ -76,6 +77,11 @@ public final class EtherEngine {
     private final Map<String, Long> lastRfPointAt = new HashMap<>();
     private long lastWifiRfAt;
     private long lastCellRfAt;
+    private int gnssVisible;
+    private int gnssUsed;
+    private boolean gnssFix;
+    private boolean moving;
+    private long lastMoveAt;
     private final AtomicBoolean trackerCheckRunning = new AtomicBoolean(false);
     private final java.util.ArrayDeque<Long> pulses = new java.util.ArrayDeque<>();
     private volatile int pulseRate;
@@ -107,7 +113,7 @@ public final class EtherEngine {
             wifiScanner.requestScan();
             updateLiveLevels();
             scheduleNotify();
-            main.postDelayed(this, 30_000);
+            main.postDelayed(this, wifiScanInterval());
         }
     };
 
@@ -162,8 +168,8 @@ public final class EtherEngine {
     private EtherEngine(Context context) {
         this.app = context.getApplicationContext();
         this.prefs = app.getSharedPreferences("ether", Context.MODE_PRIVATE);
-        this.profile = prefs.getInt("scanProfile", PROFILE_BALANCED);
-        if (profile < PROFILE_TURBO || profile > PROFILE_SAVER) profile = PROFILE_BALANCED;
+        this.profile = prefs.getInt("scanProfile", PROFILE_AUTO);
+        if (profile < PROFILE_TURBO || profile > PROFILE_AUTO) profile = PROFILE_AUTO;
         this.ignored.addAll(prefs.getStringSet("ignored", Collections.<String>emptySet()));
         this.db = new EtherDb(app);
         this.replyBroadcaster = new ReplyBroadcaster(app, new ReplyBroadcaster.Callback() {
@@ -253,6 +259,14 @@ public final class EtherEngine {
             public void onLocation(GeoPoint point) {
                 handleLocation(point);
             }
+
+            @Override
+            public void onGnss(int visible, int used, boolean fix) {
+                gnssVisible = visible;
+                gnssUsed = used;
+                gnssFix = fix;
+                scheduleNotify();
+            }
         });
     }
 
@@ -319,7 +333,7 @@ public final class EtherEngine {
         main.removeCallbacks(cellTick);
         main.removeCallbacks(trackerTick);
         lastBleAt = System.currentTimeMillis();
-        main.postDelayed(wifiTick, 30_000);
+        main.postDelayed(wifiTick, wifiScanInterval());
         main.postDelayed(wifiCacheTick, wifiCacheInterval());
         main.postDelayed(bleWatchdogTick, watchdogInterval());
         main.postDelayed(cellTick, cellInterval());
@@ -375,62 +389,81 @@ public final class EtherEngine {
     public static String profileLabel(int profile) {
         if (profile == PROFILE_TURBO) return "ТУРБО";
         if (profile == PROFILE_SAVER) return "ЭКОНОМ";
+        if (profile == PROFILE_AUTO) return "АВТО · GPS";
         return "БАЛАНС";
     }
 
     public void setProfile(int newProfile) {
-        if (newProfile < PROFILE_TURBO || newProfile > PROFILE_SAVER
+        if (newProfile < PROFILE_TURBO || newProfile > PROFILE_AUTO
                 || newProfile == profile) return;
         profile = newProfile;
         prefs.edit().putInt("scanProfile", profile).apply();
         bleScanner.setScanMode(profileScanMode());
-        main.removeCallbacks(wifiCacheTick);
-        main.removeCallbacks(cellTick);
-        main.removeCallbacks(trackerTick);
-        main.removeCallbacks(bleWatchdogTick);
+        rescheduleTicks();
         if (started) {
-            main.postDelayed(wifiCacheTick, wifiCacheInterval());
-            main.postDelayed(cellTick, cellInterval());
-            main.postDelayed(trackerTick, trackerInterval());
-            main.postDelayed(bleWatchdogTick, watchdogInterval());
             addEvent(Event.INFO, "РЕЖИМ СКАНА · " + profileLabel(profile));
             scheduleNotify();
         }
     }
 
+    private void rescheduleTicks() {
+        main.removeCallbacks(wifiTick);
+        main.removeCallbacks(wifiCacheTick);
+        main.removeCallbacks(cellTick);
+        main.removeCallbacks(trackerTick);
+        main.removeCallbacks(bleWatchdogTick);
+        if (!started) return;
+        main.postDelayed(wifiTick, wifiScanInterval());
+        main.postDelayed(wifiCacheTick, wifiCacheInterval());
+        main.postDelayed(cellTick, cellInterval());
+        main.postDelayed(trackerTick, trackerInterval());
+        main.postDelayed(bleWatchdogTick, watchdogInterval());
+    }
+
+    private int effectiveProfile() {
+        if (profile != PROFILE_AUTO) return profile;
+        return moving ? PROFILE_TURBO : PROFILE_BALANCED;
+    }
+
     private int profileScanMode() {
-        return profile == PROFILE_SAVER
+        return effectiveProfile() == PROFILE_SAVER
                 ? android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_POWER
                 : android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_LATENCY;
     }
 
+    private int wifiScanInterval() {
+        return effectiveProfile() == PROFILE_TURBO ? 25_000
+                : effectiveProfile() == PROFILE_SAVER ? 60_000 : 30_000;
+    }
+
     private int wifiCacheInterval() {
-        return profile == PROFILE_TURBO ? 3_000
-                : profile == PROFILE_SAVER ? 15_000 : 5_000;
+        return effectiveProfile() == PROFILE_TURBO ? 2_000
+                : effectiveProfile() == PROFILE_SAVER ? 15_000 : 5_000;
     }
 
     private int cellInterval() {
-        return profile == PROFILE_TURBO ? 10_000
-                : profile == PROFILE_SAVER ? 60_000 : 30_000;
+        return effectiveProfile() == PROFILE_TURBO ? 8_000
+                : effectiveProfile() == PROFILE_SAVER ? 60_000 : 30_000;
     }
 
     private int trackerInterval() {
-        return profile == PROFILE_TURBO ? 10_000
-                : profile == PROFILE_SAVER ? 30_000 : 15_000;
+        return effectiveProfile() == PROFILE_TURBO ? 8_000
+                : effectiveProfile() == PROFILE_SAVER ? 30_000 : 15_000;
     }
 
     private int watchdogInterval() {
-        return profile == PROFILE_TURBO ? 8_000
-                : profile == PROFILE_SAVER ? 30_000 : 15_000;
+        return effectiveProfile() == PROFILE_TURBO ? 6_000
+                : effectiveProfile() == PROFILE_SAVER ? 30_000 : 15_000;
     }
 
     private long watchdogThreshold() {
-        return profile == PROFILE_TURBO ? 12_000
-                : profile == PROFILE_SAVER ? 45_000 : 25_000;
+        return effectiveProfile() == PROFILE_TURBO ? 10_000
+                : effectiveProfile() == PROFILE_SAVER ? 45_000 : 25_000;
     }
 
     private long notifyDelay() {
-        return profile == PROFILE_TURBO ? 300 : profile == PROFILE_SAVER ? 1_000 : 450;
+        return effectiveProfile() == PROFILE_TURBO ? 200
+                : effectiveProfile() == PROFILE_SAVER ? 1_000 : 450;
     }
 
     public ExecutorService io() {
@@ -582,7 +615,8 @@ public final class EtherEngine {
         return new Snapshot(wifi, ble, cellList, places, log, currentPlace, lastGeo,
                 started, recording, track.size(), distanceMeters, sessionStart,
                 seenWifi.size(), seenBle.size(), flagged.size(),
-                beacon.isRunning(), beacon.message(), beacon.minutes(), pulseRate);
+                beacon.isRunning(), beacon.message(), beacon.minutes(), pulseRate,
+                gnssVisible, gnssUsed, gnssFix);
     }
 
     private void handleWifi(List<ScanResult> results) {
@@ -724,6 +758,7 @@ public final class EtherEngine {
                 hit.serviceCount, hit.ts);
         d.serviceList = hit.serviceList;
         d.manufacturerList = hit.manufacturerList;
+        d.appleHint = hit.appleHint;
         if (old != null) {
             d.followed = old.followed;
             d.followReason = old.followReason;
@@ -777,6 +812,26 @@ public final class EtherEngine {
 
     private void handleLocation(GeoPoint point) {
         if (point == null) return;
+        long now = System.currentTimeMillis();
+        float speed = point.speed;
+        if (speed <= 0.1f && lastGeo != null
+                && point.ts > lastGeo.ts && point.ts - lastGeo.ts < 20_000) {
+            float dt = (point.ts - lastGeo.ts) / 1000f;
+            speed = (float) (distance(lastGeo.lat, lastGeo.lon, point.lat, point.lon) / dt);
+        }
+        boolean wasMoving = moving;
+        if (speed > 1.1f) {
+            moving = true;
+            lastMoveAt = now;
+        } else if (now - lastMoveAt > 120_000) {
+            moving = false;
+        }
+        if (profile == PROFILE_AUTO && moving != wasMoving) {
+            bleScanner.setScanMode(profileScanMode());
+            rescheduleTicks();
+            addEvent(Event.INFO, moving ? "АВТО · ТУРБО (идёшь)" : "АВТО · БАЛАНС (стоишь)");
+            scheduleNotify();
+        }
         if (recording) {
             if (track.isEmpty() || point.ts - track.get(track.size() - 1).ts >= 3000) {
                 if (!track.isEmpty()) {
@@ -876,6 +931,8 @@ public final class EtherEngine {
 
     private void addRfPoint(int rssi, int kind, String name, long ts) {
         if (lastGeo == null) return;
+        // слабый/неточный GPS не портит тепловую карту и локализацию
+        if (lastGeo.accuracy > 0 && lastGeo.accuracy > 50f) return;
         rfPoints.add(new RfPoint(lastGeo.lat, lastGeo.lon, rssi, kind, name, ts));
         while (rfPoints.size() > 5000) rfPoints.remove(0);
     }

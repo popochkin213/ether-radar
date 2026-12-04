@@ -14,7 +14,7 @@ public class SignalInfoTest {
     @Test
     public void everyTypeHasExplanation() {
         String[] types = {
-                NearbyItem.PHONE, NearbyItem.TABLET, NearbyItem.AUDIO,
+                NearbyItem.PHONE, NearbyItem.APPLE, NearbyItem.TABLET, NearbyItem.AUDIO,
                 NearbyItem.WEARABLE, NearbyItem.COMPUTER, NearbyItem.TV,
                 NearbyItem.CAMERA, NearbyItem.TRACKER, NearbyItem.BEACON,
                 NearbyItem.ROUTER, NearbyItem.SERVER, NearbyItem.PRINTER,

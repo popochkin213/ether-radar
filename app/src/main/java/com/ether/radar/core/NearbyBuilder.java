@@ -45,7 +45,8 @@ public final class NearbyBuilder {
     private static int priority(String type) {
         switch (type) {
             case NearbyItem.PHONE: return 0;
-            case NearbyItem.TABLET: return 1;
+            case NearbyItem.APPLE: return 1;
+            case NearbyItem.TABLET: return 2;
             case NearbyItem.AUDIO: return 2;
             case NearbyItem.WEARABLE: return 3;
             case NearbyItem.COMPUTER: return 4;
@@ -77,6 +78,21 @@ public final class NearbyBuilder {
                     d.signal(), d.txPower, true);
         }
         String name = d.displayName();
+        if (d.appleHint != null && d.trackerKind == null && d.beaconMessage == null) {
+            if ("AIRPODS".equals(d.appleHint)) {
+                return new NearbyItem("ble:" + d.address, "AIRPODS", NearbyItem.AUDIO,
+                        "Apple", "BLE", d.address, "Apple audio", d.signal(), d.txPower, true);
+            }
+            if ("AIRDROP".equals(d.appleHint)) {
+                return new NearbyItem("ble:" + d.address, "APPLE AIRDROP", NearbyItem.COMPUTER,
+                        "Apple", "BLE", d.address, "AirDrop", d.signal(), d.txPower, false);
+            }
+            if ("APPLE NEARBY".equals(d.appleHint)) {
+                return new NearbyItem("ble:" + d.address, "APPLE-УСТРОЙСТВО",
+                        NearbyItem.APPLE, "Apple", "BLE", d.address,
+                        "Nearby Info · iPhone/iPad/Watch/Mac", d.signal(), d.txPower, false);
+            }
+        }
         String type = typeFromName(name);
         if (type == null) {
             if (isPhoneVendor(d.vendor) && d.rssi > -100) {
@@ -85,6 +101,11 @@ public final class NearbyBuilder {
                         "имя не рекламируется", d.signal(), d.txPower, false);
             }
             String mf = d.manufacturerList == null ? "" : d.manufacturerList.toLowerCase(Locale.ROOT);
+            if (mf.contains("apple")) {
+                return new NearbyItem("ble:" + d.address, "APPLE-УСТРОЙСТВО",
+                        NearbyItem.APPLE, "Apple", "BLE", d.address,
+                        "Apple BLE", d.signal(), d.txPower, false);
+            }
             if (contains(mf, "microsoft", "logitech", "razer", "keychron", "dell", "hp")) {
                 return new NearbyItem("ble:" + d.address, "ПЕРИФЕРИЯ · " + d.manufacturerList,
                         NearbyItem.PERIPHERAL, d.vendor, "BLE", d.address,
@@ -322,6 +343,7 @@ public final class NearbyBuilder {
         if (type == null) return "?";
         switch (type) {
             case NearbyItem.PHONE: return "ТЕЛ";
+            case NearbyItem.APPLE: return "APPLE";
             case NearbyItem.TABLET: return "ПЛАНШЕТ";
             case NearbyItem.AUDIO: return "АУДИО";
             case NearbyItem.WEARABLE: return "ЧАСЫ";

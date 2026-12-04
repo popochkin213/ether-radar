@@ -3,10 +3,13 @@ package com.ether.radar.core;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.location.GnssStatus;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Looper;
 
 import androidx.core.content.ContextCompat;
@@ -16,12 +19,15 @@ public final class GpsTracker {
 
     public interface Callback {
         void onLocation(GeoPoint point);
+
+        void onGnss(int visible, int used, boolean fix);
     }
 
     private final Context context;
     private final LocationManager manager;
     private final Callback callback;
     private boolean started;
+    private GnssStatus.Callback gnssCallback;
 
     private final LocationListener listener = new LocationListener() {
         @Override
@@ -63,6 +69,32 @@ public final class GpsTracker {
         }
         started = true;
         try {
+            gnssCallback = new GnssStatus.Callback() {
+                @Override
+                public void onSatelliteStatusChanged(GnssStatus status) {
+                    if (status == null) return;
+                    int visible = status.getSatelliteCount();
+                    int used = 0;
+                    for (int i = 0; i < visible; i++) {
+                        if (status.usedInFix(i)) used++;
+                    }
+                    callback.onGnss(visible, used, used >= 4);
+                }
+
+                @Override
+                public void onStopped() {
+                    callback.onGnss(0, 0, false);
+                }
+            };
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                manager.registerGnssStatusCallback(gnssCallback,
+                        new Handler(Looper.getMainLooper()));
+            } else {
+                manager.registerGnssStatusCallback(gnssCallback);
+            }
+        } catch (Exception ignored) {
+        }
+        try {
             Location last = manager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (last == null) last = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
             if (last != null) {
@@ -94,6 +126,11 @@ public final class GpsTracker {
             manager.removeUpdates(listener);
         } catch (Exception ignored) {
         }
+        try {
+            if (gnssCallback != null) manager.unregisterGnssStatusCallback(gnssCallback);
+        } catch (Exception ignored) {
+        }
+        gnssCallback = null;
     }
 
     public static boolean locationEnabled(Context context) {
