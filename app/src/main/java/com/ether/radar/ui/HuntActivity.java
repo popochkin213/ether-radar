@@ -39,6 +39,7 @@ import com.ether.radar.core.ExportManager;
 import com.ether.radar.core.HuntSession;
 import com.ether.radar.core.NearbyBuilder;
 import com.ether.radar.core.NearbyItem;
+import com.ether.radar.core.RssiLocalizer;
 import com.ether.radar.core.ShareUtils;
 import com.ether.radar.core.SignalInfo;
 import com.ether.radar.core.Suspicion;
@@ -83,8 +84,12 @@ public class HuntActivity extends AppCompatActivity {
     private TextView tvSamples;
     private TextView tvDuration;
     private TextView tvInfo;
+    private TextView tvEstimate;
     private SignalTraceView trace;
     private HuntMapView mapView;
+    private RssiLocalizer.Estimate estimate;
+    private long lastEstimateAt;
+    private int lastEstimateCount = -1;
 
     private ActivityResultLauncher<String[]> permissionLauncher;
     private BluetoothLeScanner scanner;
@@ -254,6 +259,7 @@ public class HuntActivity extends AppCompatActivity {
         tvSamples = findViewById(R.id.tv_hunt_samples);
         tvDuration = findViewById(R.id.tv_hunt_duration);
         tvInfo = findViewById(R.id.tv_hunt_info);
+        tvEstimate = findViewById(R.id.tv_hunt_estimate);
         trace = findViewById(R.id.hunt_trace);
         mapView = findViewById(R.id.hunt_map);
 
@@ -478,7 +484,20 @@ public class HuntActivity extends AppCompatActivity {
         tvDuration.setText(HuntSession.formatDuration(session.durationMs()));
         List<HuntSession.Sample> samples = session.samples();
         HuntSession.Sample last = samples.isEmpty() ? null : samples.get(samples.size() - 1);
-        mapView.setData(samples, session.best(), last);
+        long now = System.currentTimeMillis();
+        if (samples.size() >= 4
+                && (samples.size() != lastEstimateCount || now - lastEstimateAt > 3000)) {
+            lastEstimateCount = samples.size();
+            lastEstimateAt = now;
+            estimate = RssiLocalizer.estimate(samples, txPower);
+        }
+        if (estimate != null) {
+            tvEstimate.setText("ЛОКАЛИЗАЦИЯ · " + estimate.line()
+                    + " · ОЦЕНКА, НЕ ТОЧНЫЙ ПЕЛЕНГ");
+        } else {
+            tvEstimate.setText("ЛОКАЛИЗАЦИЯ · НУЖНО 4+ GPS-ТОЧКИ И ДВИЖЕНИЕ");
+        }
+        mapView.setData(samples, session.best(), last, estimate);
     }
 
     private int colorFor(int rssi) {

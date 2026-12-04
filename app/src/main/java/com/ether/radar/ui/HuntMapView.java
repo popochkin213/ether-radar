@@ -10,6 +10,7 @@ import android.view.View;
 import androidx.annotation.Nullable;
 
 import com.ether.radar.core.HuntSession;
+import com.ether.radar.core.RssiLocalizer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,7 @@ public class HuntMapView extends View {
     private final List<HuntSession.Sample> samples = new ArrayList<>();
     private HuntSession.Sample best;
     private HuntSession.Sample current;
+    private RssiLocalizer.Estimate estimate;
 
     public HuntMapView(Context context) {
         super(context);
@@ -48,12 +50,18 @@ public class HuntMapView extends View {
 
     public void setData(List<HuntSession.Sample> data, HuntSession.Sample best,
                         HuntSession.Sample current) {
+        setData(data, best, current, null);
+    }
+
+    public void setData(List<HuntSession.Sample> data, HuntSession.Sample best,
+                        HuntSession.Sample current, RssiLocalizer.Estimate estimate) {
         samples.clear();
         if (data != null) {
             for (HuntSession.Sample s : data) if (s.hasGeo()) samples.add(s);
         }
         this.best = best;
         this.current = current;
+        this.estimate = estimate;
         invalidate();
     }
 
@@ -126,6 +134,26 @@ public class HuntMapView extends View {
             text.setColor(AMBER);
             text.setTextAlign(Paint.Align.LEFT);
             c.drawText("MAX", x + 11, y + 3, text);
+        }
+        if (estimate != null) {
+            float x = pad + (float) ((estimate.lon - minLon) / dLon) * innerW;
+            float y = h - pad - (float) ((estimate.lat - minLat) / dLat) * innerH;
+            float rMeters = (float) (estimate.radiusMeters / 111_000.0 * innerH / dLat);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.6f);
+            paint.setColor(0xAAFF3D7F);
+            c.drawCircle(x, y, Math.max(8f, Math.min(innerW * 0.4f, rMeters)), paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(MAGENTA);
+            c.drawCircle(x, y, 5f, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.4f);
+            paint.setColor(0xFFFFFFFF);
+            c.drawLine(x - 9, y, x + 9, y, paint);
+            c.drawLine(x, y - 9, x, y + 9, paint);
+            text.setColor(MAGENTA);
+            text.setTextAlign(Paint.Align.LEFT);
+            c.drawText("ЦЕЛЬ?", x + 11, y - 8, text);
         }
         if (last != null) {
             paint.setStyle(Paint.Style.FILL);

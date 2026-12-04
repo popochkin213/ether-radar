@@ -37,6 +37,8 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
+    public static final String EXTRA_TAB = "ether_tab";
+
     private EtherEngine engine;
     private BottomNavigationView bottomNav;
     private ActivityResultLauncher<String[]> permissionLauncher;
@@ -76,7 +78,8 @@ public class MainActivity extends AppCompatActivity {
         });
 
         if (savedInstanceState == null) {
-            bottomNav.setSelectedItemId(R.id.nav_radar);
+            int tab = getIntent().getIntExtra(EXTRA_TAB, R.id.nav_radar);
+            bottomNav.setSelectedItemId(tab);
         }
 
         SharedPreferences prefs = getSharedPreferences("ether", MODE_PRIVATE);
@@ -98,6 +101,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         if (hasCorePermissions(this)) engine.start();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        int tab = intent.getIntExtra(EXTRA_TAB, 0);
+        if (tab != 0) bottomNav.setSelectedItemId(tab);
     }
 
     @Override

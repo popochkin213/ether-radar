@@ -117,6 +117,8 @@ public class RadarFragment extends Fragment {
         btnRecord = view.findViewById(R.id.btn_record);
         btnBackground = view.findViewById(R.id.btn_background);
         btnProfile = view.findViewById(R.id.btn_profile);
+        view.findViewById(R.id.btn_sweep).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SweepActivity.class)));
 
         view.findViewById(R.id.btn_permission).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).requestScanPermissions());
