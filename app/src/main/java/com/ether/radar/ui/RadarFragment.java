@@ -26,6 +26,7 @@ import com.ether.radar.R;
 import com.ether.radar.core.BleDevice;
 import com.ether.radar.core.CellTower;
 import com.ether.radar.core.EtherEngine;
+import com.ether.radar.core.EtherService;
 import com.ether.radar.core.EtherSonar;
 import com.ether.radar.core.Event;
 import com.ether.radar.core.ExportManager;
@@ -76,6 +77,7 @@ public class RadarFragment extends Fragment {
     private MaterialButton btnFix;
     private MaterialButton btnSound;
     private MaterialButton btnRecord;
+    private MaterialButton btnBackground;
     private final EtherSonar sonar = new EtherSonar();
 
     private final EtherEngine.Listener listener = this::render;
@@ -110,6 +112,7 @@ public class RadarFragment extends Fragment {
         btnFix = view.findViewById(R.id.btn_fix);
         btnSound = view.findViewById(R.id.btn_sound);
         btnRecord = view.findViewById(R.id.btn_record);
+        btnBackground = view.findViewById(R.id.btn_background);
 
         view.findViewById(R.id.btn_permission).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).requestScanPermissions());
@@ -118,6 +121,21 @@ public class RadarFragment extends Fragment {
         btnSound.setOnClickListener(v -> toggleSound());
         btnRecord.setOnClickListener(v -> {
             engine.toggleRecording();
+            render();
+        });
+        btnBackground.setOnClickListener(v -> {
+            Context ctx = requireContext();
+            if (EtherService.isRunning()) {
+                EtherService.stop(ctx);
+                toast("Фоновый скан выключен");
+            } else {
+                if (!MainActivity.hasAllPermissions(ctx)) {
+                    ((MainActivity) requireActivity()).requestScanPermissions();
+                    return;
+                }
+                EtherService.start(ctx);
+                toast("Фоновый скан включён · уведомление в шторке");
+            }
             render();
         });
         view.findViewById(R.id.btn_alert).setOnClickListener(v ->
@@ -259,6 +277,7 @@ public class RadarFragment extends Fragment {
         updateFeed(s);
         updateRecordButton(s);
         updateSoundButton();
+        updateBackgroundButton();
         radar.setBlips(buildBlips(s));
     }
 
@@ -325,6 +344,13 @@ public class RadarFragment extends Fragment {
             btnRecord.setText("ЗАПИСЬ");
             btnRecord.setTextColor(ContextCompat.getColor(requireContext(), R.color.amber));
         }
+    }
+
+    private void updateBackgroundButton() {
+        boolean running = EtherService.isRunning();
+        btnBackground.setText(running ? "ФОН: ВКЛ · СКАН ИДЁТ" : "ФОН: ВЫКЛ");
+        btnBackground.setTextColor(ContextCompat.getColor(requireContext(),
+                running ? R.color.neon : R.color.cyan));
     }
 
     private void updateSoundButton() {

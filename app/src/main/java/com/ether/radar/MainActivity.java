@@ -21,6 +21,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
 import com.ether.radar.core.EtherEngine;
+import com.ether.radar.core.EtherService;
 import com.ether.radar.core.Radios;
 import com.ether.radar.ui.BleFragment;
 import com.ether.radar.ui.LogFragment;
@@ -101,7 +102,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onStop() {
-        engine.stop();
+        if (!EtherService.isRunning()) engine.stop();
         super.onStop();
     }
 
