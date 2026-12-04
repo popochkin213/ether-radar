@@ -11,7 +11,7 @@ BLE-маяк, аудит своей Wi-Fi-сети и wardriving-экспорт.
 | **Пакет** | `com.ether.radar` |
 | **Android** | 8.0+ (minSdk 26, targetSdk 35) |
 | **Интернет** | внешних серверов нет; `INTERNET` нужен только для локальных сокетов аудита своей сети |
-| **Проверено** | сборка, 60 unit/Robolectric-тестов, Android Lint |
+| **Проверено** | сборка, 62 unit/Robolectric-теста, Android Lint |
 
 ![Постер радара](preview/radar-poster.png)
 
@@ -154,6 +154,14 @@ BLE-маяк, аудит своей Wi-Fi-сети и wardriving-экспорт.
 - Вместо этого — «Тихий час» только для своего телефона (план) и пауза
   собственной сети, если роутер это поддерживает.
 
+### Карта сигнала
+- В журнале — кнопка **«КАРТА СИГНАЛА · ТЕПЛОВАЯ»**.
+- Точки Wi-Fi/BLE/сот привязаны к GPS и окрашены по RSSI: зелёный Wi-Fi,
+  голубой BLE, янтарный соты; ярче — сильнее.
+- Поверх точек рисуется трек прогулки, лучшие и слабые зоны видно сразу.
+- Фильтры ВСЁ/WI-FI/BLE/СОТЫ, очистка, экспорт **GeoJSON** и **CSV**.
+- Работает офлайн, без карт и внешних тайлов; это карта эфира, а не местности.
+
 ### Журнал и экспорт
 - Время сессии, дистанция, точки GPS, сколько Wi-Fi/BLE увидено, тревоги.
 - WiGLE CSV 1.4 — для [WiGLE.net](https://wigle.net).
@@ -221,7 +229,7 @@ python serve-apk.py
 
 ## Тесты
 
-60 тестов, все зелёные:
+62 теста, все зелёные:
 
 - `SecurityAuditTest` — WPA/WPA2/WPA3/OWE/WEP/OPEN, WPS, двойники, риск.
 - `ChannelMathTest` — каналы 2.4/5/6 ГГц, ширина.
@@ -236,6 +244,7 @@ python serve-apk.py
 - `SuspicionTest` — подозрительность метки/телефона/маяка.
 - `SignalInfoTest` — объяснения для всех типов сигналов.
 - `HuntActivityTest` — экран охоты 2.0 инфлится без падений.
+- `HeatmapExporterTest` — GeoJSON/CSV тепловой карты и экранирование.
 - `LanScannerTest` — приватные диапазоны, /24, ARP, метки устройств, сортировка IP.
 - `NearbyBuilderTest` — телефоны/наушники/часы/камеры/ТВ по имени и SSID.
 - `RadarViewTest` — отрисовка постера 1080×1350 (нативная графика Robolectric).
@@ -263,6 +272,8 @@ app/src/main/java/com/ether/radar/
 │   ├── VendorDb.java          офлайн OUI + BLE company ID
 │   ├── WigleExporter.java     WiGLE CSV 1.4
 │   ├── GpxExporter.java       GPX 1.1
+│   ├── RfPoint.java         точка сигнала на GPS
+│   ├── HeatmapExporter.java GeoJSON/CSV тепловой карты
 │   ├── HuntSession.java     сессия охоты: RSSI, GPS, CSV/GPX
 │   ├── Suspicion.java       оценка «хвоста» 0–100
 │   ├── SignalInfo.java      понятные объяснения типов
@@ -283,6 +294,8 @@ app/src/main/java/com/ether/radar/
     ├── ChannelView.java       загрузка каналов
     ├── SignalTraceView.java   график RSSI для охоты
     ├── HuntMapView.java       GPS-трейл и «горячие» точки охоты
+    ├── HeatmapView.java       офлайн-карта сигнала
+    ├── HeatmapActivity.java   тепловая карта и экспорт
     ├── RadarFragment.java     главный экран
     ├── NearbyFragment.java    экран «кто рядом»
     ├── WifiFragment.java      список и аудит сетей

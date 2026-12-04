@@ -76,6 +76,8 @@ public class LogFragment extends Fragment {
         btnRename = view.findViewById(R.id.btn_rename);
         btnWigle = view.findViewById(R.id.btn_export_wigle);
         btnGpx = view.findViewById(R.id.btn_export_gpx);
+        view.findViewById(R.id.btn_heatmap).setOnClickListener(v ->
+                startActivity(new android.content.Intent(requireContext(), HeatmapActivity.class)));
 
         btnRecord.setOnClickListener(v -> {
             engine.toggleRecording();

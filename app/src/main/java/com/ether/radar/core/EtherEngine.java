@@ -67,6 +67,10 @@ public final class EtherEngine {
     private final List<GeoPoint> track = new ArrayList<>();
     private final List<Place> placesCache = new ArrayList<>();
     private final Map<String, Long> lastSighting = new HashMap<>();
+    private final List<RfPoint> rfPoints = new ArrayList<>();
+    private final Map<String, Long> lastRfPointAt = new HashMap<>();
+    private long lastWifiRfAt;
+    private long lastCellRfAt;
     private final AtomicBoolean trackerCheckRunning = new AtomicBoolean(false);
     private final java.util.ArrayDeque<Long> pulses = new java.util.ArrayDeque<>();
     private volatile int pulseRate;
@@ -224,6 +228,14 @@ public final class EtherEngine {
             public void onCells(List<CellTower> list) {
                 cells.clear();
                 cells.addAll(list);
+                if (lastGeo != null && !list.isEmpty()) {
+                    long nowPoint = System.currentTimeMillis();
+                    if (nowPoint - lastCellRfAt > 30_000) {
+                        lastCellRfAt = nowPoint;
+                        CellTower c = list.get(0);
+                        addRfPoint(c.dbm, 2, c.type + " · " + c.operator, nowPoint);
+                    }
+                }
                 updateLiveLevels();
                 scheduleNotify();
             }
@@ -457,6 +469,17 @@ public final class EtherEngine {
         return new ArrayList<>(placesCache);
     }
 
+    public List<RfPoint> rfPointsCopy() {
+        return new ArrayList<>(rfPoints);
+    }
+
+    public void clearRfPoints() {
+        rfPoints.clear();
+        lastRfPointAt.clear();
+        addEvent(Event.INFO, "КАРТА СИГНАЛА ОЧИЩЕНА");
+        scheduleNotify();
+    }
+
     public Snapshot snapshot() {
         refreshPulseRate();
         List<WifiNetwork> wifi = new ArrayList<>(wifiMap.values());
@@ -528,6 +551,15 @@ public final class EtherEngine {
         wifiMap.clear();
         wifiMap.putAll(temp);
         lastWifiError = null;
+
+        if (lastGeo != null && !list.isEmpty()) {
+            WifiNetwork strongest = list.get(0);
+            long nowPoint = System.currentTimeMillis();
+            if (nowPoint - lastWifiRfAt > 5000) {
+                lastWifiRfAt = nowPoint;
+                addRfPoint(strongest.rssi, 0, strongest.displaySsid(), nowPoint);
+            }
+        }
 
         if (seenWifi.isEmpty() && !list.isEmpty()) {
             addEvent(Event.NEW, "WI-FI · " + list.size() + " СЕТЕЙ В ЭФИРЕ");
@@ -648,6 +680,13 @@ public final class EtherEngine {
             }
         }
         long now = System.currentTimeMillis();
+        if (lastGeo != null && hit.rssi > -95) {
+            Long lastPoint = lastRfPointAt.get(hit.address);
+            if (lastPoint == null || now - lastPoint > 10_000) {
+                lastRfPointAt.put(hit.address, now);
+                addRfPoint(hit.rssi, 1, d.displayName(), now);
+            }
+        }
         Long last = lastSighting.get(hit.address);
         if (last == null || now - last > 10_000) {
             lastSighting.put(hit.address, now);
@@ -756,6 +795,12 @@ public final class EtherEngine {
         for (CellTower c : cells) strongest = Math.max(strongest, c.dbm);
         liveSignalCount = count;
         liveStrongest = strongest;
+    }
+
+    private void addRfPoint(int rssi, int kind, String name, long ts) {
+        if (lastGeo == null) return;
+        rfPoints.add(new RfPoint(lastGeo.lat, lastGeo.lon, rssi, kind, name, ts));
+        while (rfPoints.size() > 5000) rfPoints.remove(0);
     }
 
     private void pulse() {

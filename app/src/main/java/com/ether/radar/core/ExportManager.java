@@ -42,6 +42,14 @@ public final class ExportManager {
         return write(context, "ether-hunt-" + stamp() + ".gpx", content);
     }
 
+    public static File saveHeatGeoJson(Context context, String content) throws IOException {
+        return write(context, "ether-heat-" + stamp() + ".geojson", content);
+    }
+
+    public static File saveHeatCsv(Context context, String content) throws IOException {
+        return write(context, "ether-heat-" + stamp() + ".csv", content);
+    }
+
     public static File saveSnapshot(Context context, Bitmap bitmap) throws IOException {
         File dir = new File(context.getCacheDir(), "exports");
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("Нет каталога exports");
