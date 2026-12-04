@@ -33,6 +33,10 @@ public final class EtherEngine {
         void onEtherUpdate();
     }
 
+    public static final int PROFILE_TURBO = 0;
+    public static final int PROFILE_BALANCED = 1;
+    public static final int PROFILE_SAVER = 2;
+
     private static volatile EtherEngine instance;
 
     private final Context app;
@@ -50,6 +54,7 @@ public final class EtherEngine {
     private String lastReplyText;
     private long lastReplyAt;
     private long lastBleAt;
+    private int profile;
 
     private final WifiScanner wifiScanner;
     private final BleScanner bleScanner;
@@ -124,7 +129,7 @@ public final class EtherEngine {
         public void run() {
             if (!started) return;
             wifiScanner.refreshCached();
-            main.postDelayed(this, 5_000);
+            main.postDelayed(this, wifiCacheInterval());
         }
     };
 
@@ -157,6 +162,8 @@ public final class EtherEngine {
     private EtherEngine(Context context) {
         this.app = context.getApplicationContext();
         this.prefs = app.getSharedPreferences("ether", Context.MODE_PRIVATE);
+        this.profile = prefs.getInt("scanProfile", PROFILE_BALANCED);
+        if (profile < PROFILE_TURBO || profile > PROFILE_SAVER) profile = PROFILE_BALANCED;
         this.ignored.addAll(prefs.getStringSet("ignored", Collections.<String>emptySet()));
         this.db = new EtherDb(app);
         this.replyBroadcaster = new ReplyBroadcaster(app, new ReplyBroadcaster.Callback() {
@@ -302,6 +309,7 @@ public final class EtherEngine {
             });
         }
         wifiScanner.start();
+        bleScanner.setScanMode(profileScanMode());
         bleScanner.start();
         cellScanner.scan();
         gpsTracker.start();
@@ -312,7 +320,7 @@ public final class EtherEngine {
         main.removeCallbacks(trackerTick);
         lastBleAt = System.currentTimeMillis();
         main.postDelayed(wifiTick, 30_000);
-        main.postDelayed(wifiCacheTick, 5_000);
+        main.postDelayed(wifiCacheTick, wifiCacheInterval());
         main.postDelayed(bleWatchdogTick, 15_000);
         main.postDelayed(cellTick, 30_000);
         main.postDelayed(trackerTick, 12_000);
@@ -358,6 +366,45 @@ public final class EtherEngine {
         if (!started) return;
         if (!bleScanner.isStarted()) bleScanner.start();
         wifiScanner.requestScan();
+    }
+
+    public int profile() {
+        return profile;
+    }
+
+    public static String profileLabel(int profile) {
+        if (profile == PROFILE_TURBO) return "ТУРБО";
+        if (profile == PROFILE_SAVER) return "ЭКОНОМ";
+        return "БАЛАНС";
+    }
+
+    public void setProfile(int newProfile) {
+        if (newProfile < PROFILE_TURBO || newProfile > PROFILE_SAVER
+                || newProfile == profile) return;
+        profile = newProfile;
+        prefs.edit().putInt("scanProfile", profile).apply();
+        bleScanner.setScanMode(profileScanMode());
+        main.removeCallbacks(wifiCacheTick);
+        if (started) {
+            main.postDelayed(wifiCacheTick, wifiCacheInterval());
+            addEvent(Event.INFO, "РЕЖИМ СКАНА · " + profileLabel(profile));
+            scheduleNotify();
+        }
+    }
+
+    private int profileScanMode() {
+        return profile == PROFILE_SAVER
+                ? android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_POWER
+                : android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_LATENCY;
+    }
+
+    private int wifiCacheInterval() {
+        return profile == PROFILE_TURBO ? 3_000
+                : profile == PROFILE_SAVER ? 15_000 : 5_000;
+    }
+
+    private long notifyDelay() {
+        return profile == PROFILE_TURBO ? 300 : profile == PROFILE_SAVER ? 1_000 : 450;
     }
 
     public ExecutorService io() {
@@ -538,6 +585,8 @@ public final class EtherEngine {
             WifiNetwork oldInSession = wifiMap.get(n.bssid);
             if (oldInSession != null) {
                 n.rssiSmooth = Math.round(oldInSession.rssiSmooth * 0.65f + n.rssi * 0.35f);
+                n.rssiDeviation = Math.round(oldInSession.rssiDeviation * 0.8f
+                        + Math.abs(n.rssi - oldInSession.rssiSmooth) * 0.2f);
                 n.maxRssi = Math.max(oldInSession.maxRssi, n.rssi);
                 n.sightings = oldInSession.sightings + 1;
                 n.firstSeen = oldInSession.firstSeen;
@@ -653,6 +702,8 @@ public final class EtherEngine {
             d.followed = old.followed;
             d.followReason = old.followReason;
             d.rssiSmooth = Math.round(old.rssiSmooth * 0.65f + hit.rssi * 0.35f);
+            d.rssiDeviation = Math.round(old.rssiDeviation * 0.8f
+                    + Math.abs(hit.rssi - old.rssiSmooth) * 0.2f);
             d.maxRssi = Math.max(old.maxRssi, hit.rssi);
             d.firstSeen = old.firstSeen;
             d.lastCountedAt = old.lastCountedAt;
@@ -836,7 +887,7 @@ public final class EtherEngine {
     private void scheduleNotify() {
         if (notifyScheduled) return;
         notifyScheduled = true;
-        main.postDelayed(notifyRunnable, 450);
+        main.postDelayed(notifyRunnable, notifyDelay());
     }
 
     private void notifyNow() {

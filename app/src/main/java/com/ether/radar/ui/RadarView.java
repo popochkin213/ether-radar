@@ -23,8 +23,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /** Радар эфира: сигналы вокруг, радиус — сила сигнала. Направление телефон не знает. */
 public class RadarView extends View {
@@ -87,6 +91,9 @@ public class RadarView extends View {
     private String selectedId;
     private OnBlipTap onBlipTap;
     private final List<BlipPos> hitPositions = new ArrayList<>();
+    private final Map<String, float[]> trails = new HashMap<>();
+    private RadialGradient background;
+    private float bgCx, bgCy, bgR;
 
     public RadarView(Context context) {
         super(context);
@@ -255,9 +262,16 @@ public class RadarView extends View {
         float dp = density;
         if (poster) dp = 0; // для постера используем абсолютные px
 
-        paint.setShader(new RadialGradient(cx, cy, r * 1.3f,
-                new int[]{0xFF0A1A16, 0xFF050D0B, BG},
-                new float[]{0f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+        if (background == null || Math.abs(bgCx - cx) > 1 || Math.abs(bgCy - cy) > 1
+                || Math.abs(bgR - r) > 1) {
+            background = new RadialGradient(cx, cy, r * 1.3f,
+                    new int[]{0xFF0A1A16, 0xFF050D0B, BG},
+                    new float[]{0f, 0.72f, 1f}, Shader.TileMode.CLAMP);
+            bgCx = cx;
+            bgCy = cy;
+            bgR = r;
+        }
+        paint.setShader(background);
         paint.setStyle(Paint.Style.FILL);
         c.drawCircle(cx, cy, r * 1.28f, paint);
         paint.setShader(null);
@@ -302,7 +316,8 @@ public class RadarView extends View {
 
         long t = SystemClock.uptimeMillis() - start;
         if (!poster) hitPositions.clear();
-        List<Blip> ordered = new ArrayList<>(blips);
+        Set<String> currentIds = poster ? null : new HashSet<>();
+        List<Blip> ordered = blips;
         int labelled = 0;
         for (Blip b : ordered) {
             int hash = b.id == null ? 0 : Math.abs(b.id.hashCode());
@@ -311,7 +326,21 @@ public class RadarView extends View {
             float radius = r * (0.92f - 0.74f * norm);
             float x = cx + (float) Math.cos(angle) * radius;
             float y = cy + (float) Math.sin(angle) * radius;
-            if (!poster) hitPositions.add(new BlipPos(b, x, y));
+            if (!poster) {
+                hitPositions.add(new BlipPos(b, x, y));
+                currentIds.add(b.id);
+                if (b.id != null) {
+                    float[] prev = trails.get(b.id);
+                    if (prev != null) {
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth(1.2f);
+                        paint.setColor(withAlpha(b.tracker ? MAGENTA
+                                : b.kind == 0 ? NEON : b.kind == 1 ? CYAN : AMBER, 60));
+                        c.drawLine(prev[0], prev[1], x, y, paint);
+                    }
+                    trails.put(b.id, new float[]{x, y});
+                }
+            }
             int color = b.tracker ? MAGENTA : b.kind == 0 ? NEON : b.kind == 1 ? CYAN : AMBER;
             float pulse = 0.5f + 0.5f * (float) Math.sin(t / 420.0 + hash);
 
@@ -360,6 +389,8 @@ public class RadarView extends View {
                 labelled++;
             }
         }
+
+        if (!poster && currentIds != null) trails.keySet().retainAll(currentIds);
 
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xFF3BFF9E);

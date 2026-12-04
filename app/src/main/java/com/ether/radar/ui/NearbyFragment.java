@@ -2,6 +2,8 @@ package com.ether.radar.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -40,6 +42,7 @@ public class NearbyFragment extends Fragment {
     private LinearLayout list;
     private MaterialButton btnFilter;
     private boolean phonesOnly;
+    private String query = "";
     private String signature = "";
     private long lastRebuild;
 
@@ -59,6 +62,23 @@ public class NearbyFragment extends Fragment {
         tvEmpty = view.findViewById(R.id.tv_nearby_empty);
         list = view.findViewById(R.id.list_nearby);
         btnFilter = view.findViewById(R.id.btn_nearby_filter);
+        TextInputEditText search = view.findViewById(R.id.input_nearby_search);
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                query = s == null ? "" : s.toString();
+                signature = "";
+                render();
+            }
+        });
 
         view.findViewById(R.id.btn_nearby_back).setOnClickListener(v ->
                 getParentFragmentManager().popBackStack());
@@ -97,8 +117,15 @@ public class NearbyFragment extends Fragment {
         tvSummary.setText(NearbyBuilder.summary(all));
 
         List<NearbyItem> shown = new ArrayList<>();
+        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         for (NearbyItem i : all) {
-            if (!phonesOnly || NearbyItem.PHONE.equals(i.type)) shown.add(i);
+            if (phonesOnly && !NearbyItem.PHONE.equals(i.type)) continue;
+            if (!q.isEmpty()) {
+                String haystack = (i.name + " " + i.vendor + " " + i.typeLabel() + " "
+                        + i.source + " " + i.detail).toLowerCase(Locale.ROOT);
+                if (!haystack.contains(q)) continue;
+            }
+            shown.add(i);
         }
         StringBuilder sig = new StringBuilder(phonesOnly ? "1|" : "0|");
         for (NearbyItem i : shown) {

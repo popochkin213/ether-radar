@@ -80,6 +80,7 @@ public class RadarFragment extends Fragment {
     private MaterialButton btnSound;
     private MaterialButton btnRecord;
     private MaterialButton btnBackground;
+    private MaterialButton btnProfile;
     private final EtherSonar sonar = new EtherSonar();
 
     private final EtherEngine.Listener listener = this::render;
@@ -115,6 +116,7 @@ public class RadarFragment extends Fragment {
         btnSound = view.findViewById(R.id.btn_sound);
         btnRecord = view.findViewById(R.id.btn_record);
         btnBackground = view.findViewById(R.id.btn_background);
+        btnProfile = view.findViewById(R.id.btn_profile);
 
         view.findViewById(R.id.btn_permission).setOnClickListener(v ->
                 ((MainActivity) requireActivity()).requestScanPermissions());
@@ -123,6 +125,12 @@ public class RadarFragment extends Fragment {
         btnSound.setOnClickListener(v -> toggleSound());
         btnRecord.setOnClickListener(v -> {
             engine.toggleRecording();
+            render();
+        });
+        btnProfile.setOnClickListener(v -> {
+            int next = (engine.profile() + 1) % 3;
+            engine.setProfile(next);
+            toast("Режим скана: " + EtherEngine.profileLabel(next));
             render();
         });
         btnBackground.setOnClickListener(v -> {
@@ -280,6 +288,7 @@ public class RadarFragment extends Fragment {
         updateRecordButton(s);
         updateSoundButton();
         updateBackgroundButton();
+        btnProfile.setText("РЕЖИМ СКАНА: " + EtherEngine.profileLabel(engine.profile()));
         radar.setBlips(buildBlips(s));
     }
 

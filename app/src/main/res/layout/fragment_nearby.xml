@@ -161,6 +161,26 @@
                 android:textSize="8sp" />
         </LinearLayout>
 
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:hint="Поиск: имя, вендор, тип"
+            app:boxBackgroundMode="outline"
+            app:boxStrokeColor="@color/stroke"
+            app:endIconMode="clear_text">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/input_nearby_search"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="@color/text"
+                android:textSize="12sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <LinearLayout
             android:id="@+id/list_nearby"
             android:layout_width="match_parent"

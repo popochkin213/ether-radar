@@ -298,6 +298,8 @@ public class BleFragment extends Fragment {
         b.append("ВЕНДОР   ").append(d.vendor).append('\n');
         b.append("СИГНАЛ   ").append(d.rssi).append(" dBm\n");
         b.append("СГЛАЖ.   ").append(d.rssiSmooth).append(" dBm\n");
+        b.append("КАЧЕСТВО ").append(d.quality()).append("% · шум ±")
+                .append(d.rssiDeviation).append(" dB\n");
         b.append("МАКС.    ").append(d.maxRssi).append(" dBm\n");
         b.append("ВИДЕН    ").append(d.sightings).append(" раз · с ")
                 .append(Ui.dateTime(d.firstSeen)).append('\n');

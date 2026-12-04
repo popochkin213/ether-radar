@@ -234,6 +234,8 @@ public class WifiFragment extends Fragment {
         b.append(" · сглаж. ").append(n.rssiSmooth).append(" dBm\n");
         b.append("МАКС.   ").append(n.maxRssi).append(" dBm · виден ")
                 .append(n.sightings).append(" раз\n");
+        b.append("КАЧЕСТВО ").append(n.quality()).append("% · шум ±")
+                .append(n.rssiDeviation).append(" dB\n");
         b.append("ЧАСТОТА ").append(n.frequency).append(" МГц\n");
         b.append("ВЕНДОР  ").append(n.vendor).append('\n');
         b.append("РИСК    ").append(n.riskLabel()).append('\n');

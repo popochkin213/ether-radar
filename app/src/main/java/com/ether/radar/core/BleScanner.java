@@ -75,6 +75,7 @@ public final class BleScanner {
     private BluetoothAdapter adapter;
     private boolean started;
     private String lastError;
+    private int scanMode = ScanSettings.SCAN_MODE_LOW_LATENCY;
 
     private final ScanCallback scanCallback = new ScanCallback() {
         @Override
@@ -118,7 +119,7 @@ public final class BleScanner {
                 return;
             }
             ScanSettings.Builder builder = new ScanSettings.Builder()
-                    .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                    .setScanMode(scanMode)
                     .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
                     .setReportDelay(0)
                     .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
@@ -154,6 +155,12 @@ public final class BleScanner {
 
     public boolean isStarted() {
         return started;
+    }
+
+    public void setScanMode(int mode) {
+        if (scanMode == mode) return;
+        scanMode = mode;
+        if (started) restart();
     }
 
     /** Перезапуск сканера, если OEM-прошивка тихо остановила BLE-скан. */

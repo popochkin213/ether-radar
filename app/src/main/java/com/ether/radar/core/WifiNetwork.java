@@ -16,6 +16,7 @@ public final class WifiNetwork {
     public final long lastSeen;
     public boolean evilTwin;
     public int rssiSmooth;
+    public int rssiDeviation;
     public int maxRssi;
     public int sightings;
     public long firstSeen;
@@ -43,6 +44,11 @@ public final class WifiNetwork {
 
     public int signal() {
         return rssiSmooth == 0 ? rssi : rssiSmooth;
+    }
+
+    public int quality() {
+        int q = 100 - rssiDeviation * 8 - (sightings < 2 ? 25 : 0);
+        return Math.max(0, Math.min(100, q));
     }
 
     public boolean isOpen() {
