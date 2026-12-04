@@ -25,6 +25,7 @@ import com.ether.radar.MainActivity;
 import com.ether.radar.R;
 import com.ether.radar.core.BleDevice;
 import com.ether.radar.core.CellTower;
+import com.ether.radar.core.CompassMath;
 import com.ether.radar.core.EtherEngine;
 import com.ether.radar.core.EtherService;
 import com.ether.radar.core.EtherSonar;
@@ -72,6 +73,7 @@ public class RadarFragment extends Fragment {
     private SensorManager sensorManager;
     private Sensor rotationSensor;
     private float heading = -1;
+    private float cameraHeading = -1;
     private ChipGroup filterGroup;
     private int filter;
     private MaterialCardView cardPermission;
@@ -198,6 +200,7 @@ public class RadarFragment extends Fragment {
         if (rotationSensor == null) {
             tvCompass.setText("КОМПАС · ДАТЧИК НЕДОСТУПЕН");
             radar.setHeading(-1);
+            radar.setCameraHeading(-1);
             return;
         }
         sensorManager.registerListener(compassListener, rotationSensor, SensorManager.SENSOR_DELAY_UI);
@@ -205,18 +208,20 @@ public class RadarFragment extends Fragment {
 
     private final SensorEventListener compassListener = new SensorEventListener() {
         private final float[] rotation = new float[9];
-        private final float[] orientation = new float[3];
 
         @Override
         public void onSensorChanged(SensorEvent event) {
             SensorManager.getRotationMatrixFromVector(rotation, event.values);
-            SensorManager.getOrientation(rotation, orientation);
-            float deg = (float) Math.toDegrees(orientation[0]);
-            if (deg < 0) deg += 360;
-            heading = deg;
-            radar.setHeading(deg);
-            tvCompass.setText(String.format(Locale.US, "КОМПАС · %03d° %s",
-                    Math.round(deg), cardinal(deg)));
+            float screen = CompassMath.screenAzimuth(rotation);
+            float camera = CompassMath.cameraAzimuth(rotation);
+            heading = CompassMath.smoothAngle(heading, screen, 0.28f);
+            cameraHeading = CompassMath.smoothAngle(cameraHeading, camera, 0.22f);
+            radar.setHeading(heading);
+            radar.setCameraHeading(cameraHeading);
+            tvCompass.setText("ЭКРАН " + CompassMath.format(heading)
+                    + " · КАМЕРА " + CompassMath.format(cameraHeading)
+                    + "\nТОЧНОСТЬ " + CompassMath.accuracy(event.accuracy));
+            // orientation массива больше не нужен, оставлен для совместимости
         }
 
         @Override
@@ -224,10 +229,7 @@ public class RadarFragment extends Fragment {
         }
     };
 
-    private static String cardinal(float deg) {
-        String[] dirs = {"С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"};
-        return dirs[Math.round(deg / 45f) % 8];
-    }
+
 
     @Override
     public void onResume() {

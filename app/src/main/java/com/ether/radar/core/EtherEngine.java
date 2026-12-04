@@ -116,11 +116,11 @@ public final class EtherEngine {
         public void run() {
             if (!started) return;
             long now = System.currentTimeMillis();
-            if (lastBleAt > 0 && now - lastBleAt > 25_000) {
+            if (lastBleAt > 0 && now - lastBleAt > watchdogThreshold()) {
                 lastBleAt = now;
                 bleScanner.restart();
             }
-            main.postDelayed(this, 15_000);
+            main.postDelayed(this, watchdogInterval());
         }
     };
 
@@ -138,7 +138,7 @@ public final class EtherEngine {
         public void run() {
             if (!started) return;
             cellScanner.scan();
-            main.postDelayed(this, 30_000);
+            main.postDelayed(this, cellInterval());
         }
     };
 
@@ -147,7 +147,7 @@ public final class EtherEngine {
         public void run() {
             if (!started) return;
             checkTrackers();
-            main.postDelayed(this, 15_000);
+            main.postDelayed(this, trackerInterval());
         }
     };
 
@@ -321,9 +321,9 @@ public final class EtherEngine {
         lastBleAt = System.currentTimeMillis();
         main.postDelayed(wifiTick, 30_000);
         main.postDelayed(wifiCacheTick, wifiCacheInterval());
-        main.postDelayed(bleWatchdogTick, 15_000);
-        main.postDelayed(cellTick, 30_000);
-        main.postDelayed(trackerTick, 12_000);
+        main.postDelayed(bleWatchdogTick, watchdogInterval());
+        main.postDelayed(cellTick, cellInterval());
+        main.postDelayed(trackerTick, trackerInterval());
         updateLiveLevels();
         notifyNow();
     }
@@ -385,8 +385,14 @@ public final class EtherEngine {
         prefs.edit().putInt("scanProfile", profile).apply();
         bleScanner.setScanMode(profileScanMode());
         main.removeCallbacks(wifiCacheTick);
+        main.removeCallbacks(cellTick);
+        main.removeCallbacks(trackerTick);
+        main.removeCallbacks(bleWatchdogTick);
         if (started) {
             main.postDelayed(wifiCacheTick, wifiCacheInterval());
+            main.postDelayed(cellTick, cellInterval());
+            main.postDelayed(trackerTick, trackerInterval());
+            main.postDelayed(bleWatchdogTick, watchdogInterval());
             addEvent(Event.INFO, "РЕЖИМ СКАНА · " + profileLabel(profile));
             scheduleNotify();
         }
@@ -401,6 +407,26 @@ public final class EtherEngine {
     private int wifiCacheInterval() {
         return profile == PROFILE_TURBO ? 3_000
                 : profile == PROFILE_SAVER ? 15_000 : 5_000;
+    }
+
+    private int cellInterval() {
+        return profile == PROFILE_TURBO ? 10_000
+                : profile == PROFILE_SAVER ? 60_000 : 30_000;
+    }
+
+    private int trackerInterval() {
+        return profile == PROFILE_TURBO ? 10_000
+                : profile == PROFILE_SAVER ? 30_000 : 15_000;
+    }
+
+    private int watchdogInterval() {
+        return profile == PROFILE_TURBO ? 8_000
+                : profile == PROFILE_SAVER ? 30_000 : 15_000;
+    }
+
+    private long watchdogThreshold() {
+        return profile == PROFILE_TURBO ? 12_000
+                : profile == PROFILE_SAVER ? 45_000 : 25_000;
     }
 
     private long notifyDelay() {

@@ -88,6 +88,7 @@ public class RadarView extends View {
     private long start = SystemClock.uptimeMillis();
     private boolean animate = true;
     private float heading = -1;
+    private float cameraHeading = -1;
     private String selectedId;
     private OnBlipTap onBlipTap;
     private final List<BlipPos> hitPositions = new ArrayList<>();
@@ -157,6 +158,12 @@ public class RadarView extends View {
     /** Курс телефона в градусах (0 = север). -1 = компас недоступен. */
     public void setHeading(float degrees) {
         heading = degrees;
+        invalidate();
+    }
+
+    /** Направление задней камеры (куда смотрит телефон), -1 если плашмя. */
+    public void setCameraHeading(float degrees) {
+        cameraHeading = degrees;
         invalidate();
     }
 
@@ -425,6 +432,28 @@ public class RadarView extends View {
                 c.drawText(card[i], cx + (float) Math.cos(a) * rr,
                         cy + (float) Math.sin(a) * rr + 4, textPaint);
             }
+            textPaint.setTextAlign(Paint.Align.LEFT);
+        }
+
+        // куда смотрит задняя камера: отдельная голубая стрелка
+        if (cameraHeading >= 0 && heading >= 0) {
+            double ca = Math.toRadians(-90 + (cameraHeading - heading));
+            float inner = r * 0.86f;
+            float outer = r * 0.99f;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(poster ? 2f : 1.4f);
+            paint.setColor(0xCC54D9FF);
+            c.drawLine(cx + (float) Math.cos(ca) * inner,
+                    cy + (float) Math.sin(ca) * inner,
+                    cx + (float) Math.cos(ca) * outer,
+                    cy + (float) Math.sin(ca) * outer, paint);
+            textPaint.setTypeface(mono);
+            textPaint.setTextSize(poster ? 18 : 8 * dp);
+            textPaint.setColor(0xFF54D9FF);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            float rr = outer + (poster ? 12 : 7 * dp);
+            c.drawText("К", cx + (float) Math.cos(ca) * rr,
+                    cy + (float) Math.sin(ca) * rr + 3, textPaint);
             textPaint.setTextAlign(Paint.Align.LEFT);
         }
 

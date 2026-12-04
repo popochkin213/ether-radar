@@ -34,6 +34,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.ether.radar.R;
+import com.ether.radar.core.CompassMath;
 import com.ether.radar.core.EtherSonar;
 import com.ether.radar.core.ExportManager;
 import com.ether.radar.core.HuntSession;
@@ -108,6 +109,7 @@ public class HuntActivity extends AppCompatActivity {
     private float ema = -127;
     private float trendRef = -127;
     private float heading = -1;
+    private float cameraHeading = -1;
     private double lat;
     private double lon;
     private float accuracy;
@@ -160,17 +162,17 @@ public class HuntActivity extends AppCompatActivity {
     private final android.hardware.SensorEventListener compassListener =
             new android.hardware.SensorEventListener() {
                 private final float[] rotation = new float[9];
-                private final float[] orientation = new float[3];
 
                 @Override
                 public void onSensorChanged(android.hardware.SensorEvent event) {
                     android.hardware.SensorManager.getRotationMatrixFromVector(rotation, event.values);
-                    android.hardware.SensorManager.getOrientation(rotation, orientation);
-                    float deg = (float) Math.toDegrees(orientation[0]);
-                    if (deg < 0) deg += 360;
-                    heading = deg;
-                    tvHeading.setText(String.format(Locale.US, "КУРС · %03d° %s",
-                            Math.round(deg), cardinal(deg)));
+                    float screen = CompassMath.screenAzimuth(rotation);
+                    float camera = CompassMath.cameraAzimuth(rotation);
+                    heading = CompassMath.smoothAngle(heading, screen, 0.28f);
+                    cameraHeading = CompassMath.smoothAngle(cameraHeading, camera, 0.22f);
+                    tvHeading.setText("ЭКРАН " + CompassMath.format(heading)
+                            + " · КАМЕРА " + CompassMath.format(cameraHeading)
+                            + " · " + CompassMath.accuracy(event.accuracy));
                 }
 
                 @Override
@@ -431,7 +433,7 @@ public class HuntActivity extends AppCompatActivity {
         rotationSensor = sensorManager == null ? null
                 : sensorManager.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR);
         if (rotationSensor == null) {
-            tvHeading.setText("КУРС · ДАТЧИК НЕДОСТУПЕН");
+            tvHeading.setText("КОМПАС · ДАТЧИК НЕДОСТУПЕН");
             return;
         }
         sensorManager.registerListener(compassListener, rotationSensor,
@@ -621,8 +623,4 @@ public class HuntActivity extends AppCompatActivity {
         }
     }
 
-    private static String cardinal(float deg) {
-        String[] dirs = {"С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"};
-        return dirs[Math.round(deg / 45f) % 8];
-    }
 }
