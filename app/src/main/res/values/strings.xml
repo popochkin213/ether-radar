@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ЭФИР</string>
+    <string name="nav_radar">Радар</string>
+    <string name="nav_wifi">Wi-Fi</string>
+    <string name="nav_ble">BLE</string>
+    <string name="nav_net">Сеть</string>
+    <string name="nav_log">Журнал</string>
+    <string name="legal">Пассивный скан эфира, собственный BLE-маяк и аудит только своей Wi-Fi-сети. Без атак, подбора паролей и внешних серверов. Данные хранятся на телефоне.</string>
+</resources>

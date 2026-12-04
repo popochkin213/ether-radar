@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#03070B</color>
+    <color name="surface">#081017</color>
+    <color name="surface2">#0C1820</color>
+    <color name="stroke">#16323A</color>
+    <color name="neon">#3BFF9E</color>
+    <color name="neon_dim">#1E7F55</color>
+    <color name="cyan">#54D9FF</color>
+    <color name="magenta">#FF3D7F</color>
+    <color name="amber">#FFC857</color>
+    <color name="danger">#FF4D5E</color>
+    <color name="text">#DDFBEF</color>
+    <color name="dim">#6F8F93</color>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+    <color name="icon_bg">#03070B</color>
+</resources>
